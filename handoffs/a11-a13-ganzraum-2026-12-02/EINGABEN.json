@@ -1,0 +1,132 @@
+{
+  "repository": "Waschtl904/objekt-x-programm",
+  "bindings": [
+    {
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/README.md",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "efd803ea21f5c4f4c68521e6b8953e8d199150c8",
+      "role": "OLD_A11_CERTIFICATE",
+      "use": "Physischer Boden, form/domain, konstruktive alte Inverse und nächste Hilbertquelle"
+    },
+    {
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/ZERTIFIKAT.json",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "d9f5cf4815ab28e57ccba27a9647129626870596",
+      "role": "OLD_A11_CERTIFICATE",
+      "use": "certificate.* einschließlich review_status; keine Zielsignale"
+    },
+    {
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/rohdaten.py",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "69e7acf7c0ac13469b67484152a90524bf69a936",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Nur Ersetzungs- und Integrationsmethode"
+    },
+    {
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/primgewicht.py",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "1dcf1a144a00421d4bb64d65769cb1ae1e775bc9",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Gewichtsalgorithmus und rigoroser Schurtest"
+    },
+    {
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/gamma_neu.py",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "26606fdb64d1852799fa6b19fd8997b5d703788c",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Kernapproximation einschließlich rationaler Chebyshev-Transformation"
+    },
+    {
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/rohstichprobe.py",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "44cc94a3ce423f651800cdd3b2e0ac3432a9ad6c",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Unabhängige Korrelationsformel für niedrige Einträge"
+    },
+    {
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/kongruenz.py",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "0f0b36d294553fdd8078277df855630345e7596b",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Rationale Kongruenz als Prüfverfahren"
+    },
+    {
+      "path": "research/x-c1/first-chamber-o8-o9-2026-09-27/o8-rechenstand/generate_a8.py",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "0bfe43e823e2d3b58ee9ee7450f4c5656823ed48",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Rohe Integralmethode, gamma_columns, compute ohne alte Zielmatrizen"
+    },
+    {
+      "path": "research/x-c1/first-chamber-o8-o9-2026-09-27/o8-rechenstand/rational_bounds.py",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "a3cb5a94b8cabfce0d8992d4baba40f8b3a5bf8d",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Import der unveränderten Engine, alte Gammafunktion wird vor Berechnung ersetzt"
+    },
+    {
+      "path": "research/x-c1/first-chamber-o8-o9-2026-09-27/o8-rechenstand/PROOF.md",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "8d8b9e494b60a469dab09fa62ffbe7f404449590",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Formraum, Normierung, vollständiger Niedrig-/Hoch-Gram und Schuruntergrenze"
+    },
+    {
+      "path": "research/x-c1/a8-a9-global-closure-2026-10-13/packages/objekt-x-alte-hohe-reserve-2026-10-08/HERLEITUNG.txt",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "cdf476fd4ed40a95b783bd82f17714a60606b350",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Ableitungsargument für den regulären Kern und die Legendre-Hochprojektion"
+    },
+    {
+      "path": "research/x-c1/chambers-through-a11-2026-09-28/wall/PROOF.md",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "aaf741b47268f52d622f61725bf8a8855656c223",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Rohwandtransport und Formdomäne"
+    },
+    {
+      "path": "research/x-c1/conditional-inverse-propagation-2026-10-15/PROOF.md",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "2feefa08ecf404218703f14fff83010d0c96f7ae",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Formkongruenz und physische inverse Majorante"
+    },
+    {
+      "path": "research/x-c1/a9-a11-certificate-calibration-2026-10-15/WORK_ORDER.md",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "4cbdc5a1f72ff3a33225c1558b66e4c0098c5dcb",
+      "role": "INHERITED_HYPOTHESIS",
+      "use": "Testvertrag, Raumgeometrie, Statusregeln"
+    },
+    {
+      "path": "research/x-c1/fourth-chamber-a13-2026-09-28/q11/PROOF.md",
+      "commit": "18d752f492fde5f0a9a6dec8cf8ff42583f8b064",
+      "git_blob": "2acb81ac58bf25e8c5d7cff300ea7407417286e5",
+      "role": "NEW_RAW_DATA",
+      "use": "Aktivierung und Verschiebung, Abschnitt Ergebnis und §§1,4. §5 und Reserven ausgenommen"
+    },
+    {
+      "path": "research/x-c1/fourth-chamber-a13-2026-09-28/q11/SOURCE_BINDINGS.json",
+      "commit": "18d752f492fde5f0a9a6dec8cf8ff42583f8b064",
+      "git_blob": "145ca873afb07cc360b3922f28bb463d3e59a6e9",
+      "role": "PROVENANCE",
+      "use": "Herkunft; a11-Terminalzeugnisse ausgeschlossen"
+    },
+    {
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/abnahme.py",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "git_blob": "f538e7976d2593e22a9ae36980026b554075fccd",
+      "role": "ANALYTIC_IDENTITY",
+      "use": "Struktur der Modellfehlerterme und Kongruenzprüfung, keine alten Matrixdaten übernommen"
+    }
+  ],
+  "excluded": [
+    "positive A13 target data",
+    "PR 187 section 5 and terminal reserves",
+    "Ritz/zero or eigenvalue data",
+    "raw A11 model matrices"
+  ],
+  "earlier_single_source": "Read for scope only. Neither its coordinates nor its norm enter these matrices.",
+  "seed_parameters": "VERSUCH.json before numeric target test"
+}

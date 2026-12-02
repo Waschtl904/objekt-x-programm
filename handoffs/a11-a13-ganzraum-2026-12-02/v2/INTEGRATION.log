@@ -1,0 +1,46 @@
+16:04:59 Raw joint interval A=log(13)/2, raw degrees 0..447, Gamma degree 160, 3072 bits
+16:05:36 Gamma uniform kernel error [2.1052633396753166752e-62 +/- 1.65e-82]
+16:05:36 Gamma column 0/447
+16:05:39 Gamma column 32/447
+16:05:42 Gamma column 64/447
+16:05:45 Gamma column 96/447
+16:05:49 Gamma column 128/447
+16:05:52 Gamma column 160/447
+16:05:55 Gamma column 192/447
+16:06:01 Gamma column 224/447
+16:06:05 Gamma column 256/447
+16:06:08 Gamma column 288/447
+16:06:11 Gamma column 320/447
+16:06:15 Gamma column 352/447
+16:06:18 Gamma column 384/447
+16:06:22 Gamma column 416/447
+16:06:27 Gamma matrix ready; exact polynomial Gauss rules
+16:06:39 Prime matrix channel 2
+16:06:53 Prime matrix channel 3
+16:07:07 Prime matrix channel 4
+16:07:18 Prime matrix channel 5
+16:07:30 Prime matrix channel 7
+16:07:42 Prime matrix channel 8
+16:07:55 Prime matrix channel 9
+16:08:07 Prime matrix channel 11
+16:08:15 Complete V squared matrix ready
+16:08:49 Complete shift/cross Gram cell 1/9
+16:09:20 Complete shift/cross Gram cell 2/9
+16:09:50 Complete shift/cross Gram cell 3/9
+16:10:22 Complete shift/cross Gram cell 4/9
+16:10:52 Complete shift/cross Gram cell 5/9
+16:11:23 Complete shift/cross Gram cell 6/9
+16:11:59 Complete shift/cross Gram cell 7/9
+16:12:33 Complete shift/cross Gram cell 8/9
+16:13:11 Complete shift/cross Gram cell 9/9
+16:13:31 Exact Gamma-support cross terms channel 2
+16:13:39 Exact Gamma-support cross terms channel 3
+16:13:46 Exact Gamma-support cross terms channel 4
+16:13:54 Exact Gamma-support cross terms channel 5
+16:14:02 Exact Gamma-support cross terms channel 7
+16:14:10 Exact Gamma-support cross terms channel 8
+16:14:19 Exact Gamma-support cross terms channel 9
+16:14:27 Exact Gamma-support cross terms channel 11
+16:14:54 even actual low matrix and complete infinite coupling Gram enclosed
+16:15:10 odd actual low matrix and complete infinite coupling Gram enclosed
+16:15:13 Finished in 614.0162477493286 seconds
