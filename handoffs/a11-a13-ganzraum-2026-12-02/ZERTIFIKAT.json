@@ -1,0 +1,47 @@
+{
+  "scope": "single complete A11 to A13 horizon, even and odd",
+  "status": "PASS_CONDITIONAL",
+  "delta": "1e-80",
+  "old_commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+  "wall_commit": "18d752f492fde5f0a9a6dec8cf8ff42583f8b064",
+  "versions": {
+    "v1_rule": "90b24a0b7116140b614dfb115afbaaf3eae5da4a94989080b0d78a3c6c850dce",
+    "v1_result": "UNRESOLVED",
+    "v2_rule": "a75520a67582e0d8b856625874d6dc42fdd3405b657d75b3976d7dc8bd59da2a",
+    "v2_result": "PASS_CONDITIONAL"
+  },
+  "rounded_endpoints": {
+    "even": {
+      "reversed_strict_pivots": 223,
+      "min_pivot_lower": "93803384290733615276482537840516027/1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "physical_lower_strict": "5391/5000000000000000000000000000000000000000000000000000000000",
+      "physical_inverse_upper": "927500000000000000000000000000000000000000000000000000"
+    },
+    "odd": {
+      "reversed_strict_pivots": 223,
+      "min_pivot_lower": "330897109475346355566304575551667796571/1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "physical_lower_strict": "7957/4000000000000000000000000000000000000000000000000000000",
+      "physical_inverse_upper": "502800000000000000000000000000000000000000000000000"
+    }
+  },
+  "certificate_fields": {
+    "physical_space": "Beweis: J, J* and shell metric W, both physical parities in measure 2 dt",
+    "form_domain": "Beweis: raw Gamma closure, moment/piecewise-smooth cores, bounded cross term, full product closure",
+    "form_identity": "Beweis: normalized D_H+V+q0-K-S, all eight active translations; Math input bindings in EINGABEN.json",
+    "old_inverse_bound": "Old physical bound 10^-44 inherited. U=(A11-delta I)^-1, constructive old-only norm series and tail in BEWEIS.md",
+    "response_rule": "P=0 everywhere, fixed at both VERSUCH.json",
+    "residual": "R=C, complete moment-projected direct and old moment-profile effects, bounded from W into old physical Hilbert space",
+    "comparison_form": "delta W fixed before integration, sharpened to (delta+g_p)W by the complete joint comparison",
+    "comparison_inverse": "(delta+g_p)^-1 I_W, exact g_p in v2/ERGEBNIS.json",
+    "new_inverse_bound": "(delta+g_p)^-1 I_phys per parity; outward rounded in v2/ZWEITE_MATRIXPRUEFUNG.json; common simple bound 10^54 I_phys",
+    "exact_readout": "BEWEIS.md, four-component square sum and genuine arithmetic residual form",
+    "transport": "BEWEIS.md, zero extension, moments, composition on old source images",
+    "next_interface": "folgeschnittstelle.py, physical Hilbert source coordinates with total norm errors; BEWEIS.md gives old projection and log strip remainder for the next wall",
+    "review_status": "Author-derived conditional. New integrations, two matrix methods and 12 entry checks per version. External full review and register acceptance open."
+  },
+  "external_review": "OPEN",
+  "integration_into_repo": "NOT_PERFORMED",
+  "general_renewal": "OPEN",
+  "next_horizon": "UNTESTED",
+  "positive_target_data_imported": false
+}

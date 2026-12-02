@@ -1,0 +1,77 @@
+{
+  "inputs": [
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "18d752f492fde5f0a9a6dec8cf8ff42583f8b064",
+      "path": "research/x-c1/fourth-chamber-a13-2026-09-28/q11/PROOF.md",
+      "git_blob": "2acb81ac58bf25e8c5d7cff300ea7407417286e5",
+      "used": "Aktivierungsregel im Abschnitt Ergebnis, q=11 Gewicht und Verschiebung in §1, Nullüberlappung in §4. §5 und Reserven aus §2–§6 sind keine numerischen Eingaben."
+    },
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "18d752f492fde5f0a9a6dec8cf8ff42583f8b064",
+      "path": "research/x-c1/fourth-chamber-a13-2026-09-28/q11/SOURCE_BINDINGS.json",
+      "git_blob": "145ca873afb07cc360b3922f28bb463d3e59a6e9",
+      "used": "Nur Revisionen und Dateiverweise zur Herkunftstrennung. Keine der Terminaldateien importiert."
+    },
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/README.md",
+      "git_blob": "efd803ea21f5c4f4c68521e6b8953e8d199150c8",
+      "used": "Physische Folgequelle: Projektion von Gamma-/Primkontakt und alter Rohwirkung, Konvention des regulären Kerns, gemeinsame physische Ausgabe U11."
+    },
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/ZERTIFIKAT.json",
+      "git_blob": "d9f5cf4815ab28e57ccba27a9647129626870596",
+      "used": "certificate.physical_space, form_domain, form_identity, new_inverse_bound, next_interface, review_status. Diese Aussagen werden unter den ausgewiesenen Voraussetzungen verwendet."
+    },
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "path": "handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/schnittstelle.py",
+      "git_blob": "ad1084157bbdb924a4ffbedc1074d770db8dd4ba",
+      "used": "mutual_energy, sqrt_upper als zusätzlicher Referenzprüfer an den vollständigen Fehlergrenzen. Faktor 10^44."
+    },
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "path": "research/x-c1/first-chamber-o8-o9-2026-09-27/o8-rechenstand/PROOF.md",
+      "git_blob": "8d8b9e494b60a469dab09fa62ffbe7f404449590",
+      "used": "§§1–3: skalierter Rohoperator D_H+V+q0-K-S im Hilbertraum dt/2, harmonische Eigenwerte und physische Skalierung; keine alten Zahlenmatrizen."
+    },
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "path": "research/x-c1/a9-a11-hochblock-2026-11-23/A9-A11-Randkopplung-und-Hochblock-2026-11-23.md",
+      "git_blob": "531328cccbdb7d4b884bffb0f12cbbb05c59f143",
+      "used": "§§1–2: B=-(G+D), Maß 2 dx, Primegewichte und Exponentialreihe des Gammakerns. Keine Hochböden übernommen."
+    },
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "path": "research/x-c1/a9-a11-certificate-calibration-2026-10-15/WORK_ORDER.md",
+      "git_blob": "4cbdc5a1f72ff3a33225c1558b66e4c0098c5dcb",
+      "used": "Momentkonvention mu, lambda, W, Exaktheit des Momentlifts. Statusregeln und prospektive Trennung."
+    },
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "path": "research/x-c1/w9-partial-energy-2026-10-18/certify_k.py",
+      "git_blob": "460b011613c683c43b3625c71dbf0fa116cf81b5",
+      "used": "Nur zur Konventionskontrolle gelesen: mu und direkte Form E - Konstante - prime; keine numerischen Daten importiert."
+    },
+    {
+      "repository": "Waschtl904/objekt-x-programm",
+      "commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+      "path": "research/x-c1/first-chamber-o8-o9-2026-09-27/o8-rechenstand/generate_a8.py",
+      "git_blob": "0bfe43e823e2d3b58ee9ee7450f4c5656823ed48",
+      "used": "Gegenlesen: gamma_entry und Q=P-Gamma-S plus (H_j+q0)/(2j+1), Kanalliste nicht importiert."
+    }
+  ],
+  "excluded": "PR #187 §5; a11/PROOF.md, a11/common_reserve.json und alle daraus abgeleiteten Reserven. Keine A13-Zielspektraldaten.",
+  "numerical_inputs": "Auswertung aus exakten Logarithmen von 2,3,4,5,7,8,9,11,13; pi, Eulerkonstante; rational vorgegebene Testfunktion und Toleranz. Die GitHub-Dateien liefern analytische Konventionen. Es werden keine alten Grams ausgelesen.",
+  "run_scope": "Vorgegebener Einzelquellentest, zwei Paritäten. Eigenständiges Paket außerhalb des Repositorys."
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "degrees": [
+      2,
+      2
+    ],
+    "inside_published_interval": true,
+    "display": "[0.0070762732490756756 +/- 1.56e-20]"
+  },
+  {
+    "degrees": [
+      2,
+      6
+    ],
+    "inside_published_interval": true,
+    "display": "[0.011711788330398275 +/- 7.83e-20]"
+  },
+  {
+    "degrees": [
+      6,
+      6
+    ],
+    "inside_published_interval": true,
+    "display": "[0.019392069008644975 +/- 1.50e-19]"
+  },
+  {
+    "degrees": [
+      3,
+      3
+    ],
+    "inside_published_interval": true,
+    "display": "[0.010277922117334384 +/- 4.67e-19]"
+  },
+  {
+    "degrees": [
+      3,
+      7
+    ],
+    "inside_published_interval": true,
+    "display": "[0.015224617584983256 +/- 3.06e-19]"
+  },
+  {
+    "degrees": [
+      7,
+      7
+    ],
+    "inside_published_interval": true,
+    "display": "[0.022565966198404858 +/- 1.90e-19]"
+  }
+]

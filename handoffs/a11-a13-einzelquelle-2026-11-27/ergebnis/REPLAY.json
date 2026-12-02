@@ -1,0 +1,9 @@
+{
+  "bits": [
+    448,
+    640
+  ],
+  "same_coordinates": true,
+  "same_reported_endpoints": true,
+  "uncompressed_coordinates_sha256": "59ce894c73d60ddfbb8c7919b3a56014a47efd03299b7605ffae58973e1ca734"
+}

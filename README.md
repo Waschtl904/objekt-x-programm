@@ -15,6 +15,14 @@ an X, einschließlich der vollständigen geeigneten Testklasse, bleiben erhalten
 Weil-Positivität und die vollständige Konstruktion von Objekt X bleiben offen.
 Die projektintern hergeleiteten Ergebnisse sind zur externen Prüfung offen.
 
+## Prüfpakete vom 25. November bis 2. Dezember 2026
+
+Für die Gegenprüfung sind Beweise und Ergebnisse als Einzeldateien lesbar.
+
+- **A₉ → A₁₁, 25. November.** Der projektinterne Handoff dokumentiert den gemeinsamen Vergleich in beiden Paritäten und die physische Inversmajorante. [Herleitung und Voraussetzungen](handoffs/a9-a11-gemeinsamer-anschluss-2026-11-25/README.md)
+- **A₁₁ → A₁₃, 27. November.** Der Einzelquellentest behandelt eine feste affine Schalenrichtung in beiden Paritäten. [Quellenformel und Fehlerrechnung](handoffs/a11-a13-einzelquelle-2026-11-27/BEWEIS.md)
+- **A₁₁ → A₁₃, 2. Dezember.** Der Ganzraumversuch ergibt unter den dokumentierten Projektvoraussetzungen positive physische Böden für beide Paritäten. Externe Gesamtprüfung und allgemeine Fortsetzbarkeit bleiben offen. [Kurzbefund](handoffs/a11-a13-ganzraum-2026-12-02/BEFUND.md) · [Beweis](handoffs/a11-a13-ganzraum-2026-12-02/BEWEIS.md) · [Rationale Endpunkte der zweiten Matrixprüfung](handoffs/a11-a13-ganzraum-2026-12-02/v2/ZWEITE_MATRIXPRUEFUNG.json)
+
 ## Forschungsnotizen vom 22. November 2026
 
 Die [Übersicht mit fünf Forschungsnotizen](research/lokale-gramformen-2026-11-22/README.md) führt zu den lokalen Gram-Darstellungen der konkreten Prim-/Gamma-Form. Die Hauptnotiz behandelt die Kanäle 2, 3 und 4 und eine isometrische Fortsetzung auf dünnen Trägern mit unendlich vielen wirksamen Primkanälen. Die globale Konstruktion auf der vollständigen geeigneten Testklasse bleibt offen.

@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-02",
+  "rule": "A11-A13, shifted physical comparison, v2",
+  "old_certificate_commit": "6aeed0879f876ae875f8de527b3a69dfcd2c4097",
+  "wall_commit": "18d752f492fde5f0a9a6dec8cf8ff42583f8b064",
+  "spaces": "Both complete physical moment-zero spaces, J(x,z) is the old plus shell moment isometry",
+  "response": "P=0 on the whole shell, R=C including the moment lift and projection",
+  "old_inverse": "U=(A11-delta I)^-1 with delta=10^-80; old lower bound 10^-44 inherited",
+  "budget": "C*U C <= d - delta W",
+  "comparison": "q13(J(x,z))-delta (||x||^2+W[z]) = q13(f)-delta ||f||^2",
+  "data": "Only raw operator D_H+V0+q0-K-S, all 8 active prime powers, old physical floor, exact analytic moments and geometry; no target spectral inputs, no q11 section 5, no old terminal reserves from wall PR",
+  "discretization": "Degrees 0..447, first carrier removed in each parity; entire infinite high Gram; Gamma degree 160, radius 13/10; 512 rational Schur-weight cells, 220 fixed selection iterations. gamma Taylor degree 1024. Working precision 3072 bits.",
+  "high_denominator": "Floor to hundredths of directed lower bound H448+q0-cap-gamma_tail-0.001",
+  "coupling_majorization": "p=10^-12; two-sided Gamma and moment errors as in old raw comparison, with new horizon and bounds; all blocks pay physical shift via moment map norm",
+  "adaptation": "No tuning model, cutoffs, weights algorithm, budget or response in this version. Allowed to correct implementation to implement this specification. Any new mathematical choice requires a new dated version.",
+  "pass": "Both complete comparisons with a directed positive lower bound, source domains, computable old comparison, new inverse, form readout and physical embeddings documented.",
+  "unresolved": "Missing proof, undecided arithmetic, or failure of a sufficient low/high estimate",
+  "certificate_fail": "An admissible witness strictly violates the chosen actual comparison",
+  "mathematical_fail": "Verified negative value of the actual raw form, or contradicted necessary mathematical hypothesis",
+  "parent_rule_sha256": "90b24a0b7116140b614dfb115afbaaf3eae5da4a94989080b0d78a3c6c850dce",
+  "selection": "After both negative v1 surrogate witnesses and their denominator brackets. Chosen N=448 before generating its target matrix. Eight prime shifts, same response, budget, moment map, gamma polynomial, constants and acceptance algorithm. No A13-positive data."
+}
