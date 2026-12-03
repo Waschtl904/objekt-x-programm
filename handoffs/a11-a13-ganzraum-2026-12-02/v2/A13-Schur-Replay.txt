@@ -1,0 +1,181 @@
+"""Objekt X | A11 nach A13 | Nachprüfung vom 3. Dezember 2026
+
+Eigenständige Nachrechnung ab den v2-Rohintervallen. Diese Datei ist zugleich
+eine lesbare Prüfnotiz und ausführbarer Python-3-Code mit Standardbibliothek.
+Aufruf mit dem Verzeichnis der beiden unveränderten Eingabedateien als Argument
+    python A13-Schur-Replay.txt PFAD_ZU_v2
+Alternativ die zwei Eingaben direkt vom festgelegten GitHub-Commit laden
+    python A13-Schur-Replay.txt --github
+Die Datei als UTF-8-Text speichern und unverändert ausführen. Die Konsolenausgabe
+prüft vier Matrizen und zusätzlich die konservativen Tabellenwerte. Die Grenze
+für die Spur ist nach oben gerundet, die Dezimalgrenzen für die Böden nach unten.
+Quelle
+https://github.com/Waschtl904/objekt-x-programm/tree/16eaa88345d12a9964209c182e031210b8744866/handoffs/a11-a13-ganzraum-2026-12-02/v2
+
+Übernommen sind die physische Formidentifikation, die Korrekturkarte M, die
+Rohintegrale, das Fehlerbudget und der Hochraumboden h = 13/10 aus BEWEIS.md.
+Der Test ist eine nachträgliche Verschärfung. Er verwendet die ursprünglichen
+s = finite_lower als zu prüfende Kandidaten. Die Integrationen, die analytische
+Grammajorisierung und die Domänenidentifikation bleiben eigene Prüfaufgaben.
+
+1. Direkter Schurtest
+Für die verschobene Form B = q13 - 10^-80 I gilt voraussetzungsgemäß auf
+freien orthogonalen Koordinaten (l,v) die Blockuntergrenze mit niedrigem Block
+L0 - eL I, Kreuzblock B0_wahr und hohem Block h I. Dabei ist die physische
+Strafe schon diagonal bezahlt. Für den Kreuzblock gelte
+B0_wahr B0_wahr* <= Gplus = (1+tau) G0 + E I.
+Zum Nachweis von B[M(l+v)] >= s (||l||^2 + ||v||^2) genügt h > s und
+    F(s) = L0 - (eL+s) I - Gplus/(h-s) > 0.
+Das folgt durch quadratische Ergänzung mit dem hohen Block (h-s)I.
+Der Durchlauf mit Nenner h prüft zusätzlich die ältere Aussage F(0) >= s I.
+Die Spurabschätzung wird nur zur Kontrolle des ursprünglichen r mitgeführt.
+
+2. Momentkarte
+Im Raum mit Maß dt/2 auf (-1,1) sei a = log(13)/4 < 13/20. Die letzte
+Ungleichung folgt aus der Exponentialreihe, siehe Test unten. Für u senkrecht
+zum normierten Träger e ist M u = u - e <m,u>/<m,e>. Orthogonalität liefert
+    ||M||^2 = ||m||^2 / |<m,e>|^2.
+Gerade gilt e=1 und m=cosh(at). Für T gleichverteilt auf [0,1] ist dieses
+Verhältnis 1 + Var(m(T))/E[m(T)]^2. Die Ableitung von f(y)=cosh(a sqrt(y))
+ist bis zum Rand stetig und durch a sinh(a)/2 < 23/100 beschränkt
+(positive Potenzreihe). Für unabhängige Kopien X,X' gilt
+2 Var(f(X)) = E[(f(X)-f(X'))^2]. Deshalb
+    Var(m(T)) <= (23/100)^2 Var(T^2) = (23/100)^2 * 4/45 < 1/200.
+Ungerade gilt e=sqrt(3)t und m=sinh(at). Nun ist dasselbe Verhältnis
+1 + Var(w)/E[w]^2 für w(t)=sinh(at)/(at), w(0)=1, mit Maß 3t^2 dt auf [0,1].
+Die Reihe liefert 1 <= w(t) <= 1 + (8/100)t^2. Es folgt
+    Var(w) <= E[(w-1)^2] <= (8/100)^2 * 3/7 < 1/200.
+Beide Erwartungswerte sind mindestens 1. Damit ist ||M||^2 <= 201/200.
+Der physische Boden der penalisierten Form ist also mindestens 200s/201.
+Für q13 selbst kommt noch 10^-80 hinzu. Auf der Produktformdomäne mit
+unitärem J und vollständiger Hilbertquelle C z ist x=-(A11-10^-80 I)^-1 C z
+zulässig. Auswertung dort gibt ebenso (200s/201 + 10^-80) W als Schalenboden.
+
+3. Ganzzahlige Abnahme
+Skala D=10^100. Jedes Rohintervall hat Breite höchstens 1/D. In D-Einheiten
+runden wir A_unten - c G_oben ab. Da 0<c<1, ist der Eintragsfehler <3.
+Die Diagonalstrafe wird separat aufgerundet. Abzug von 3n I deckt die
+Operatornorm des symmetrischen Eintragsfehlers. Bei jedem Schurschritt
+wird das abzuziehende Produkt durch den positiven Pivot ganzzahlig nach
+unten dividiert, auch für negative Zahlen. Der resultierende symmetrische
+Fehler hat Einträge vom Betrag <1. Abzug der Restdimension mal I sichert
+somit wieder eine Loewner-Untergrenze. Induktion über die positiven Pivots
+beweist strikte Positivität des getesteten endlichen Blocks. Die Pivotwerte
+sind keine Eigenwertschranken. Diese Rechnung verwendet keine FLINT-Aufrufe.
+"""
+from fractions import Fraction as Q
+from hashlib import sha256
+from math import ceil, factorial
+from pathlib import Path
+import gzip
+import json
+import sys
+
+if not __debug__:
+    raise RuntimeError("Bitte ohne -O ausführen.")
+if len(sys.argv) != 2:
+    raise SystemExit("Aufruf: python A13-Schur-Replay.txt PFAD_ZU_v2 oder --github")
+
+def read_input(name):
+    if sys.argv[1] == "--github":
+        from urllib.request import urlopen
+        url = ("https://raw.githubusercontent.com/Waschtl904/objekt-x-programm/"
+               "16eaa88345d12a9964209c182e031210b8744866/"
+               "handoffs/a11-a13-ganzraum-2026-12-02/v2/" + name)
+        with urlopen(url, timeout=90) as response:
+            return response.read()
+    return (Path(sys.argv[1]) / name).read_bytes()
+
+archive = read_input("ROH.json.gz")
+result = read_input("ERGEBNIS.json").replace(b"\r\n", b"\n")
+assert sha256(result).hexdigest() == "8a57d115267c7e596140de2d49d0590665ed20c313ebf1cdd2315257429a094f"
+data = json.loads(result)
+assert sha256(archive).hexdigest() == data["raw_sha256"]
+print("ROH.json.gz SHA-256", data["raw_sha256"])
+raw = json.loads(gzip.decompress(archive))
+assert raw["scale_digits"] == 100 and raw["cutoff"] == 447
+assert raw["endpoint"] == "log(13)/2"
+assert data["constants"]["high_denominator"] == "13/10"
+
+a0 = Q(13, 20)
+assert sum((4*a0)**i / factorial(i) for i in range(10)) > 13
+# Die Quotienten ab dem Term a0^2/3! sind höchstens a0^2/20.
+tail = a0**2 / 6 / (1 - a0**2 / 20)
+assert tail < Q(8, 100) and a0**2 * (1+tail) / 2 < Q(23, 100)
+assert Q(23, 100)**2 * Q(4, 45) < Q(1, 200)
+assert Q(8, 100)**2 * Q(3, 7) < Q(1, 200)
+
+n = 223
+D = 10**100
+h = Q(13, 10)
+tau = Q(1, 10**12)
+eK = Q(13, 5) * Q(raw["Gamma_kernel_error_exact"])
+em = 8 * a0**448 / factorial(448)
+E = (1 + 1/tau) * (2*eK + 200*em)**2
+eL = 4*eK + 4*Q("1e-80")
+
+
+def check_matrix(matrix):
+    assert len(matrix) == n and all(len(row) == n for row in matrix)
+    for i, row in enumerate(matrix):
+        for j, pair in enumerate(row):
+            assert pair == matrix[j][i]
+            assert 0 <= int(pair[1]) - int(pair[0]) <= 1
+
+
+def verify(A, G, s, denominator):
+    assert denominator > 0
+    c = (1 + tau) / denominator
+    assert 0 < c < 1
+    penalty = ceil(D * (eL + s + E / denominator)) + 3*n
+    lower = []
+    for i in range(n):
+        row = []
+        for j in range(i+1):
+            row.append(int(A[i][j][0]) - ceil(c * int(G[i][j][1])))
+        row[i] -= penalty
+        lower.append(row)
+    pivots = []
+    for k in range(n):
+        pivot = lower[k][k]
+        assert pivot > 0, (k+1, pivot)
+        pivots.append(pivot)
+        for i in range(k+1, n):
+            row = lower[i]
+            x = row[k]
+            for j in range(k+1, i+1):
+                row[j] -= (x * lower[j][k]) // pivot
+            row[i] -= n-k-1
+    return len(pivots), min(pivots)
+
+
+for parity, floor, inverse in [
+    ("even", Q("5.19253e-52"), Q("1.926e51")),
+    ("odd", Q("9.58008e-49"), Q("1.044e48")),
+]:
+    values = data["parities"][parity]
+    s = Q(values["finite_lower"])
+    assert 0 < s < h and Q(values["physical_penalized_lower"]) == s/484
+    A = raw["parities"][parity]["A"]
+    G = raw["parities"][parity]["complete_model_raw_high_Gram"]
+    check_matrix(A)
+    check_matrix(G)
+    diagonal_sum = sum(int(G[i][i][1]) for i in range(n))
+    trace = (1 + tau) * Q(diagonal_sum, D) + n*E
+    assert isinstance(trace, Q)
+    assert trace < 13**2
+    print(parity, "trace upper in units of 1e-10", ceil(trace*10**10))
+    print("original count and minimum pivot in units of 1e-100", verify(A, G, s, h))
+    print("shifted count and minimum pivot in units of 1e-100", verify(A, G, s, h-s))
+    g = 200*s/201
+    conservative_s, product = {
+        "even": (Q("5.21850e-52"), Q(500040639, 500000000)),
+        "odd": (Q("9.62799e-49"), Q(31255011, 31250000)),
+    }[parity]
+    conservative_g = Q(200, 201) * conservative_s
+    assert g > conservative_g > floor
+    assert inverse*floor == product > 1
+    assert g / (s/484) == Q(96800, 201)
+    print("conservative lower (exact)", conservative_g)
+    print("inverse product", product, "improvement at matching s", g / (s/484))
+    print(parity, "conditional floor >", floor, "inverse upper", inverse)

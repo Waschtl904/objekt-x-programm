@@ -1,0 +1,162 @@
+"""Objekt X, 3. Dezember 2026. A13 v2. Eigenständiger Hochraumtest.
+Aufruf ohne Netz, Eingabedateien oder Zusatzpakete mit Python 3.10 oder neuer
+    python A13-Hochboden.txt
+
+Parameter und Formkonvention gemäß BEWEIS.md am Commit
+16eaa88345d12a9964209c182e031210b8744866, handoffs/a11-a13-ganzraum-2026-12-02.
+Diese Rechnung setzt die dortige Operatorzerlegung in Legendre-Koordinaten voraus.
+Sie berechnet die gewichtete Abschätzung selbst mit reiner Ganzzahlarithmetik
+und Brüchen. Die genaue Wahl der positiven Gewichte ist frei.
+
+Auf [-1,1] wird das Zellgewicht w gerade fortgesetzt, außerhalb gleich null.
+Für jede Translation wird das abgeschlossene Bild einer ganzen Quellzelle
+nach außen eingeschlossen. Beide Vorzeichen und alle acht Kanäle gehen ein.
+Da die Gewichte positiv sind und die Richtungen ein symmetrisches Paar bilden,
+liefert 2|u(x)u(y)| <= |u(x)|^2 w(y)/w(x) + |u(y)|^2 w(x)/w(y)
+nach Integration die Formschranke für S. Der Abzug des Potentials benutzt
+sein Minimum in der Quellzelle. Randpunkte der Zerlegung sind Nullmengen.
+
+Analytischer Anschluss an den Hochblock
+Mit c=log(13)/2, z=v/2, b=sinh(z)/z ist die Ableitung von k_reg(v)
+gleich (-sech(z)tanh(z) + (1-cosh(z)/b^2)/z^2)/8 für z>0.
+Auf [0,1.3] folgt cosh(z)<2 aus der unten abgenommenen Reihenmajorante.
+Dann cosh(z)-1 <= z^2 und b-1 <= z^2/3 durch zweimaliges Integrieren
+bzw. Mitteln, also b^2-1 <= z^2. Somit genügt |k_reg'|<=3/8.
+Der Kern 2c k_reg(c|x-y|) hat schwache x-Ableitung vom Betrag <=2c^2*3/8.
+Die gewichtete Legendre-Ableitungsenergie der Grade ab N dominiert N(N+1)
+mal deren L²-Normquadrat. Integration auch in y ergibt die verwendete
+Hilbert-Schmidt-Schranke, denn das Mittel von 1-x² ist 2/3.
+Die Trägerkorrektur der hohen Grade hat Norm <= em nach Taylor-Rest
+mit exp(c/2)<2 und Division durch einen Momentkoeffizienten >1/4.
+Für den normierten Träger e vom Grad 0 oder 1 gilt ||Qe||<100.
+Es genügen H_1=1, ||e||_inf<2, ||V||_2<2 aus V<=-log(1-|x|)/2,
+||S||<=16, |q0|<3 und die obige Ableitung ab k_reg(0)=1/4.
+Die Hochblockkorrektur kostet daher <=200 em + 100 em².
+Der Abzug 4 delta I setzt die bekannte Momentkartenschranke ||M||<=2 voraus.
+
+Abgrenzung zum Gramtest
+Sei B0 die Kreuzabbildung mit korrigierter niedriger Karte M_L und rohem
+hohem Eingang v. Beim wahren hohen Eingang v + alpha(v)e kostet die
+Differenz im unverschobenen Kreuzblock <= ||M_L|| ||Qe|| em <= 200 em.
+Die Gammaapproximation auf dem rohen hohen Eingang kostet <=2 eK, sofern
+||K-Kmodell||<=eK gilt. So folgt eB<=2 eK+200 em. Die Verschiebung wurde
+bereits diagonal bezahlt. Der Test setzt die Formidentität und Normierung
+voraus. Er berechnet weder Gamma-Modellkoeffizienten noch Matrixintegrale.
+"""
+from fractions import Fraction as Q
+from math import ceil, factorial, isqrt
+
+if not __debug__:
+    raise RuntimeError("Ohne -O ausführen.")
+
+N = 448
+CELLS = 512
+SCALE = 10**27
+CHANNELS = [(2, 2), (3, 3), (4, 2), (5, 5), (7, 7), (8, 2), (9, 3), (11, 11)]
+
+
+def unit_log(x):
+    # 1 <= x <= 2, atanh-Reihe mit geometrischer Restmajorante
+    assert 1 <= x <= 2
+    z = (x-1)/(x+1)
+    power = z
+    partial = Q(0)
+    for k in range(38):
+        partial += power/(2*k+1)
+        power *= z*z
+    return 2*partial, 2*(partial + power/(77*(1-z*z)))
+
+
+log2 = unit_log(Q(2))
+
+
+def log_interval(x):
+    x = Q(x)
+    assert x >= 1
+    k = 0
+    while x > 2:
+        x /= 2
+        k += 1
+    lo, hi = unit_log(x)
+    return lo + k*log2[0], hi + k*log2[1]
+
+
+def sqrt_lower(x):
+    return Q(isqrt((x*SCALE*SCALE).__floor__()), SCALE)
+
+
+def harmonic(n):
+    return sum((Q(1, j) for j in range(1, n+1)), Q(0))
+
+
+def down(x):
+    return (x*SCALE).__floor__()
+
+
+def up(x):
+    return ceil(x*SCALE)
+
+
+cmin, cmax = (x/2 for x in log_interval(13))
+assert 1 < cmin < cmax < Q(513, 400)
+channels = []
+for q, p in CHANNELS:
+    lower, upper = log_interval(q)
+    weight = up(log_interval(p)[1]/sqrt_lower(Q(q)))
+    assert 0 < weight <= SCALE
+    channels.append((down(lower/cmax), up(upper/cmin), weight))
+
+# Positions in units of 1/(CELLS*SCALE). Reflect only after intersecting
+# each signed translated interval with [-1,1].
+stencils = []
+potential = []
+boundary = CELLS*SCALE
+for i in range(CELLS):
+    potential.append(down(log_interval(Q(CELLS**2, CELLS**2-i**2))[0]/2))
+    row = []
+    for lo, hi, weight in channels:
+        for left, right in ((lo, hi), (-hi, -lo)):
+            a = max(-boundary, i*SCALE + CELLS*left)
+            b = min(boundary, (i+1)*SCALE + CELLS*right)
+            if a > b:
+                continue
+            near = 0 if a <= 0 <= b else min(abs(a), abs(b))
+            far = max(abs(a), abs(b))
+            first = min(CELLS-1, near//SCALE)
+            last = min(CELLS-1, far//SCALE)
+            assert 0 <= first <= last < CELLS
+            row.append((first, last, weight))
+    stencils.append(row)
+
+
+def action(w, i):
+    return sum(k*max(w[j:l+1]) for j, l, k in stencils[i]) - potential[i]*w[i]
+
+
+w = [10**24]*CELLS
+for _ in range(220):
+    u = [8*SCALE*w[i] + action(w, i) for i in range(CELLS)]
+    largest = max(u)
+    w = [(x*10**24 + largest//2)//largest for x in u]
+w = [(x + 10**15//2)//10**15 for x in w]
+assert min(w) > 0
+bounds = [Q(action(w, i), SCALE*w[i]) for i in range(CELLS)]
+cap = max(bounds)
+print("Worst cell, zero-based:", bounds.index(cap))
+print("Upper bound for S-V, units of 1e-16:", ceil(cap*10**16))
+assert cap < Q("2.7102929245741214")
+
+# Standard bounds pi < 22/7 and Euler gamma < H_m - log(m).
+q0_lower = -log_interval(2*Q(22, 7)*cmax)[1] - harmonic(1024) + log_interval(1024)[0]
+assert -3 < q0_lower < 0
+x = Q(13, 10)
+assert 1 + x*x/2/(1-x*x/12) < 2
+assert 1 + x/2/(1-x/4) < 2
+loss = 2*cmax*cmax*Q(3, 8)*(sqrt_lower(Q(2, 3*N*(N+1))) + Q(1, SCALE))
+em = 8*Q(13, 20)**N/factorial(N)
+correction = 200*em + 100*em**2 + 4*Q("1e-80")
+assert correction < Q(1, 1000)
+high = harmonic(N) + q0_lower - cap - loss - Q(1, 1000)
+print("Lower bound after 0.001, units of 1e-15:", (high*10**15).__floor__())
+assert high > Q(13, 10)
+print("PASS_CONDITIONAL h = 13/10")
