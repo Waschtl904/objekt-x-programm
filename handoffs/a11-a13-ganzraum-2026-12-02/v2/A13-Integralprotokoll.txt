@@ -1,0 +1,146 @@
+Objekt X | A₁₁ → A₁₃ | Zweite Integration und Schurtests
+4. Dezember 2026 | Projektinterne Gegenrechnung | PASS_CONDITIONAL
+
+Prüfdatei im selben Verzeichnis
+A13-Integralpruefung.txt
+SHA-256 der ausgeführten UTF-8-Datei mit LF
+e43f87ccad7ef3aa41eb68c854f25b5d58ea5aa6861a74662c367697158c409e
+
+Datenstand vor dieser Ergänzung
+https://github.com/Waschtl904/objekt-x-programm/tree/3f2379af4b0fa91f90dafa17fb5998254e6f136e/handoffs/a11-a13-ganzraum-2026-12-02/v2
+Verwendete Umgebung auf Windows
+Python 3.13.7, g++ 15.2.0, GMP 6.3.0, MPFR 4.2.2
+
+Wiederholung aus dem v2-Verzeichnis
+    python -X utf8 -u A13-Integralpruefung.txt
+    python -X utf8 -u A13-Integralpruefung.txt ROH.json.gz
+
+Die erste Zeile genügt für die Neuberechnung ohne weitere Projektdateien.
+Der zweite Lauf liest zusätzlich das Archiv und prüft alle Intervallgrenzen.
+Der für beide Läufe benutzte lokale Arbeitsname war kombiniert.txt.
+Die veröffentlichte Datei hat dieselben Bytes. Für beide Läufe muss g++
+mit den Entwicklungspaketen für GMP, GMP C++ und MPFR verfügbar sein.
+
+Ergebnis und Reichweite
+
+Jede der vier symmetrischen 223×223-Matrizen liefert 24.976 getrennt
+berechnete Einträge einschließlich der Diagonale. Im Archivmodus stimmen
+bei allen 99.904 Einträgen beide ganzzahligen Endpunkte auf dem Raster
+10^-100 überein. Auch der Abgleich mit der jeweils anderen Dreieckshälfte
+bestand. Die Zahl 99.904 zählt jeden symmetrischen Eintrag nur einmal.
+
+Beim Integrator ersetzen Legendre-Rekursionen, einseitige Zellrandwerte
+und analytische logarithmische Momente die ursprüngliche Gauß-Quadratur.
+Die beiden Läufe konstruieren das Gamma-Polynom aus der Produktrekursion
+und verwenden für die Schurtests ausschließlich die neu berechneten Matrizen.
+Die zugrunde gelegten Modellkonventionen und die zwei Testkandidaten s
+stammen aus v2. Die Behandlung der Projektionsgewichte, der Korrekturkarte
+und der Fehler ist in den Abschnitten 4, 7 und 8 der Prüfdatei erläutert.
+
+Die SHA-256-Werte haben jeweils einen eigenen Bezug. Der Koeffizientenhash
+umfasst 161 Bruchtexte und das Fehlerbudget. Der Archivhash umfasst die
+komprimierten Originalbytes. Für den Dreieckshash laufen p=0,1, dann i von
+0 bis 222 und j von 0 bis i, jeweils zuerst A, dann G. Pro Zeile stehen
+Tag, p, i, j, untere und obere ganze Grenze mit einzelnen Leerzeichen und LF.
+Eine zusätzliche Auslesung der Dreiecke allein aus dem Archiv ergab denselben
+Dreieckshash wie die Neuberechnung.
+
+Alle vier Schurtests haben je 223 positive Pivots. Die beiden Nenner sind
+h und h−s bei h=13/10. Unter den Form- und Fehlerannahmen folgen mit der
+Momentkartenschranke 201/200 die konservativen physischen Untergrenzen
+> 5,19253·10^-52 (gerade) und > 9,58008·10^-49 (ungerade). Die zugehörigen
+sicheren Inversfaktoren sind 1,926·10^51 und 1,044·10^48.
+Die Aussage betrifft diesen Horizont und die in der Prüfdatei beschriebenen
+Voraussetzungen. Externe Begutachtung und allgemeine Erneuerbarkeit sind offen.
+
+Prüfauftrag für die fachliche Gegenlese
+
+Bitte kontrolliere vor allem die einseitigen Randprodukte für S² in Abschnitt 2,
+die beiden Richtungen im VS-Integral in Abschnitt 3, die Subtraktion der
+Grade 0 bis 447 mit dem Gewicht 2k+1 und die Gamma-Differenz bis Grad 608
+in Abschnitt 4. Prüfe anschließend die Fehlerübertragung aus Abschnitt 7
+in die ganzzahligen Schurtests in Abschnitt 8. Gib an, welche Rechnungen
+du selbst ausgeführt und welche Herleitungen du gelesen hast.
+
+Lauf 1 ohne Archiv | Exitcode 0
+
+Koeffizienten: 161
+SHA-256 der 161 Brüche und des Fehlerbudgets: 3131f709eb04e45235fc250da07f1f8ac16f860bf3fdfac81f8d66e529ac4c62
+Fehler, aufgerundet in Einheiten 1e-70: 209879651 210526334
+Worst cell, zero-based: 13
+Upper bound for S-V, units of 1e-16: 27102929245741214
+Lower bound after 0.001, units of 1e-15: 1304811026775071
+PASS_CONDITIONAL h = 13/10
+source sha256 3221ce28212982656b050627f2ec86498d365f4d171d189538b89d22f73acfbe
+Edge integrals and moments
+Mixed and squared potential seeds
+Mixed channel 1
+Mixed channel 2
+Mixed channel 3
+Mixed channel 4
+Mixed channel 5
+Mixed channel 6
+Mixed channel 7
+Mixed channel 8
+Boundary recurrences complete
+even A 24976 intervals reconstructed
+even G 24976 intervals reconstructed
+odd A 24976 intervals reconstructed
+odd G 24976 intervals reconstructed
+computed triangles sha256 (LF) 8e28cdebef9ca1c94decf6cff95366991b60383c0323c965e5a9510e0cb84b71
+Reconstructed interval pairs 99904
+even trace upper in units of 1e-10 1497027404337
+original count and minimum pivot in units of 1e-100 (223, 10486102742609543316036857414801828463806041518979994293678974887639884977451280608793443978743)
+shifted count and minimum pivot in units of 1e-100 (223, 10486102742609543316036857414801828463806041518979994174500009569607120723992971558464249947765)
+conservative lower (exact) 3479/6700000000000000000000000000000000000000000000000000000
+inverse product 500040639/500000000 improvement at matching s 96800/201
+even conditional floor > 519253/1000000000000000000000000000000000000000000000000000000000 inverse upper 1926000000000000000000000000000000000000000000000000
+odd trace upper in units of 1e-10 1499714795485
+original count and minimum pivot in units of 1e-100 (223, 23777995251980298481281605704584155395624101872382980208687832775419184710254397470771104942303)
+shifted count and minimum pivot in units of 1e-100 (223, 23777995251980298481281605704584155395624101872382791933623838011518454080942054561293389168887)
+conservative lower (exact) 320933/335000000000000000000000000000000000000000000000000000
+inverse product 31255011/31250000 improvement at matching s 96800/201
+odd conditional floor > 119751/125000000000000000000000000000000000000000000000000000 inverse upper 1044000000000000000000000000000000000000000000000
+PASS_CONDITIONAL: 4 x 223 positive pivots on recomputed matrices.
+
+Lauf 2 mit Archiv | Exitcode 0
+
+Koeffizienten: 161
+SHA-256 der 161 Brüche und des Fehlerbudgets: 3131f709eb04e45235fc250da07f1f8ac16f860bf3fdfac81f8d66e529ac4c62
+Fehler, aufgerundet in Einheiten 1e-70: 209879651 210526334
+Worst cell, zero-based: 13
+Upper bound for S-V, units of 1e-16: 27102929245741214
+Lower bound after 0.001, units of 1e-15: 1304811026775071
+PASS_CONDITIONAL h = 13/10
+archive sha256 9c982ccee25bf73f413372605c0f66ffa1da2939e5241790a55318ab24a42d1e
+source sha256 3221ce28212982656b050627f2ec86498d365f4d171d189538b89d22f73acfbe
+Edge integrals and moments
+Mixed and squared potential seeds
+Mixed channel 1
+Mixed channel 2
+Mixed channel 3
+Mixed channel 4
+Mixed channel 5
+Mixed channel 6
+Mixed channel 7
+Mixed channel 8
+Boundary recurrences complete
+even A 24976 intervals equal to archive
+even G 24976 intervals equal to archive
+odd A 24976 intervals equal to archive
+odd G 24976 intervals equal to archive
+computed triangles sha256 (LF) 8e28cdebef9ca1c94decf6cff95366991b60383c0323c965e5a9510e0cb84b71
+Equal interval pairs 99904
+even trace upper in units of 1e-10 1497027404337
+original count and minimum pivot in units of 1e-100 (223, 10486102742609543316036857414801828463806041518979994293678974887639884977451280608793443978743)
+shifted count and minimum pivot in units of 1e-100 (223, 10486102742609543316036857414801828463806041518979994174500009569607120723992971558464249947765)
+conservative lower (exact) 3479/6700000000000000000000000000000000000000000000000000000
+inverse product 500040639/500000000 improvement at matching s 96800/201
+even conditional floor > 519253/1000000000000000000000000000000000000000000000000000000000 inverse upper 1926000000000000000000000000000000000000000000000000
+odd trace upper in units of 1e-10 1499714795485
+original count and minimum pivot in units of 1e-100 (223, 23777995251980298481281605704584155395624101872382980208687832775419184710254397470771104942303)
+shifted count and minimum pivot in units of 1e-100 (223, 23777995251980298481281605704584155395624101872382791933623838011518454080942054561293389168887)
+conservative lower (exact) 320933/335000000000000000000000000000000000000000000000000000
+inverse product 31255011/31250000 improvement at matching s 96800/201
+odd conditional floor > 119751/125000000000000000000000000000000000000000000000000000 inverse upper 1044000000000000000000000000000000000000000000000
+PASS_CONDITIONAL: 4 x 223 positive pivots on recomputed matrices.

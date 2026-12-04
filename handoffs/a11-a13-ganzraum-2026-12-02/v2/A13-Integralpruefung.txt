@@ -1,0 +1,981 @@
+"""Objekt X | A13 v2 | Zweite Integration der Form- und Gram-Matrizen
+4. Dezember 2026 | Prüfnotiz und ausführbarer Quelltext zur Gegenprüfung
+
+    python A13-Integralpruefung.txt
+    python A13-Integralpruefung.txt ROH.json.gz
+
+Beide Aufrufe rekonstruieren das Gamma-Modell, den Hochraumboden, die
+vier Matrizen und die vier Schurtests. Der erste Aufruf braucht nur diese
+eine Datei. Er prüft den Fingerabdruck der neuen Dreiecke. Der zweite
+prüft zusätzlich die Originalbytes, die Symmetrie und jeden Endpunkt im
+Roharchiv. Die Schurtests verwenden in beiden Fällen die neu erzeugten
+Intervalle. Die zwei rationalen s-Kandidaten aus ERGEBNIS.json sind unten
+als Testwerte enthalten. Die Tests müssen ihre Zulässigkeit erst beweisen.
+
+Erfordert Python 3.10+, g++ mit C++17, GMP mit C++-Schnittstelle und MPFR
+(jeweils einschließlich Headern und Laufzeitbibliotheken). Der Code kompiliert
+den eingebetteten C++-Teil in einem temporären Verzeichnis. Keine Netzabfragen.
+Die TXT-Datei ist als Ganzes auszuführen. Die Ergebniszeilen stehen am Ende
+des Laufs. Ein Python-System ohne Compiler kann die Herleitung und den
+C++-Quelltext getrennt lesen.
+
+Eingabe und Reichweite
+https://github.com/Waschtl904/objekt-x-programm/tree/3f2379af4b0fa91f90dafa17fb5998254e6f136e/handoffs/a11-a13-ganzraum-2026-12-02/v2
+Der Integrator erhält die 161 neu rekonstruierten rationalen
+Monomkoeffizienten. Das optionale Roharchiv ist per SHA-256 festgelegt.
+Die Modellmatrizen
+im Archiv dienen allein dem anschließenden Vergleich. Neu berechnet werden
+alle Gewichte, Verschiebungen, Zellen, Momente, Integrale, Projektionen und
+beide Momentkongruenzen. Die verwendete Modellform ist vorgegeben.
+Die physische Ausgangsform und der zugehörige Domänenanschluss bleiben
+analytische Voraussetzungen. Der numerische Nachweis ist relativ zu den
+nachstehend beschriebenen Form- und Fehlerschranken zu lesen.
+Die Angaben des Fremdprüfers zur abgeschnittenen print-Zeile betreffen
+die Textübertragung. Die Originaldatei A13-Gamma-Formtest.txt endet mit
+einer vollständigen Anweisung. Zur Dichte gilt für die Nullfortsetzung
+eines H¹₀-Profils ||tau_r f-f||_2² <= r² ||f'||_2² durch Integration von
+f' und Cauchy-Schwarz. Bei abgeschnittenen glatten Profilen mit Sprüngen
+genügt dagegen O(r) für das Quadrat der Norm.
+
+1. Normierung und Notation
+P_i sind die gewöhnlichen Legendrepolynome mit P_i(1)=1. Das Maß ist dx/2
+auf [-1,1], daher ||P_i||²=1/(2i+1). Alle Matrizen vor dem letzten
+Basiswechsel verwenden diese unnormierten Polynome. Das Fenster ist
+c=log(13)/2. S summiert die Verschiebungen ±d, d=log(q)/c, mit Gewichten
+w=log(p)/sqrt(q) für die acht q=p^j<13 und Nullfortsetzung.
+V=-log(1-x²)/2. K hat Kern 2c mal dem Modellpolynom an c|x-y|/2.
+Die niedrige Rohform ist A_ij=(H_i+q0) delta_ij/(2i+1)+V_ij-S_ij-K_ij,
+q0=-log(2 pi c)-EulerGamma. Die hohen Grade beginnen bei 448.
+Es werden nur Einträge gleicher Parität benötigt.
+
+2. Gemeinsame Ableitungsrekursion für K, S und S²
+Für eine symmetrische Matrix M_ij=B(P_i,P_j) bilde
+R_ab=B(P'_a,P_b)+B(P_a,P'_b). Wir verwenden die Identität
+P'_(i+1)-P'_(i-1)=(2i+1)P_i mit P_(-1)=0. Für i>=j>=1 folgt
+ (2i+1)(M_ij-M_(i,j-2)) + (2j-1)(M_(i+1,j-1)-M_(i-1,j-1))
+ = R_(i+1,j)-R_(i-1,j)-R_(i+1,j-2)+R_(i-1,j-2).
+Für j=0 gilt (2i+1) M_i0=R_(i+1,0)-R_(i-1,0). Negative Indizes
+zählen als null. Der Rechenweg benötigt nur die Ungerade-Summe-Fälle
+von R. Die Rekursion erfasst jeweils das gesamte nötige Grad-Dreieck.
+
+Für K und S hängt der Kern nur von der Differenz ab. Integration entlang
+der gemeinsamen Translationsrichtung ergibt bei a+b ungerade
+ R_ab = (K P_a)(1)+(K P_b)(1)
+bzw. dasselbe mit S. Für K verschwindet die gemeinsame Ableitung des
+Kerns, auch am Knick x=y im schwachen Sinn. Für S integriert man beide
+verschobenen Produktableitungen auf ihrem jeweiligen Überlappungsintervall.
+Die beiden Randwerte bei ±1 kombinieren sich durch die Parität mit dem
+Maßfaktor 1/2. Es gilt (S P_j)(1)=Summe w P_j(1-d).
+Für K liefert Rodrigues mit j partiellen Integrationen
+ Integral (1-y)^k P_j(y) dy/2 über [-1,1]
+ = (-1)^j 2^k (k!)² / ((k-j)! (k+j+1)!) für k>=j, sonst null.
+Daraus folgt gamma_edge. Für jeden Modellgrad k ist das integrierte Bild
+von P_i nach Aufspaltung bei y=x ein Polynom vom Grad höchstens i+k+1.
+Somit ist 608 eine sichere obere Grenze für die Bilder der Grade bis 447.
+
+Für S² setze B(P_i,P_j)=<SP_i,SP_j>. Auf jeder offenen Zelle sind die
+aktiven Translationen konstant, also (SP_i)'=SP'_i innerhalb der Zelle.
+Auf [0,1] sind die Schnittstellen genau |1-d| sowie 0 und 1. Die acht
+inneren Punkte werden mit getrennten Intervallen sortiert. Jede Zelle
+verwendet ihr eigenes aktives Profil an beiden Rändern. R_ab ist die
+Summe der rechten minus linken Produkte (SP_a)(SP_b) aller positiven
+Zellen. Die Ableitung ist für a+b ungerade gerade, der Faktor zwei der
+Spiegelung hebt dx/2 auf. Diese einseitigen Werte erfassen alle Sprünge.
+Die Produkte enthalten sämtliche Paare verschiedener Translationen.
+
+3. V, V² und VS
+V_00=1-log(2). Für gerades i>0 gilt V_i0=1/(i(i+1)) durch Integration
+der Legendre-Differentialgleichung gegen V. Der Fluss (1-x²)V'=x
+und die Orthogonalität gegen Konstanten geben den Randwert 1.
+Für gerade j gilt mit O_j=Summe 1/k und U_j=Summe 1/k² über die
+ungeraden k von 1 bis j+1
+ Integral_0^1 x^j V² dx = ((O_j-log 2)² + U_j - pi²/12)/(j+1).
+Dies folgt durch zweimaliges Differenzieren von
+ Beta((j+1)/2,1+t)/2 = Integral_0^1 x^j(1-x²)^t dx
+bei null und Division durch vier. Die entsprechende erste Ableitung
+liefert Integral_0^1 x^j V dx = (O_j-log 2)/(j+1) für gerades j und
+H_((j+1)/2)/(2(j+1)) für ungerades j.
+
+Für VS genügt bei gleicher Parität je Kanal
+ w Integral_(-1)^(1-d) P_i(x) V(x) P_j(x+d) dx.
+Die gespiegelte Richtung ist darin samt Faktor 1/2 enthalten.
+Für u=1-d ist (j+1) Integral_0^u x^j V dx =
+ u^(j+1) V(u) - Integral_0^u x^(j+2)/(1-x²) dx.
+Die letzte Stammfunktion entsteht rekursiv aus atanh(u) und V(u).
+Das Intervall [-1,0] trägt den oben angegebenen Halbwert mit (-1)^j bei.
+
+Die Umrechnung dieser Potenzmomente in Legendrewerte erfolgt rekursiv
+durch die Dreitermformel. Für die zweite Spalte und alle weiteren wird
+der Term x in P_(j+1)(x+d) auf die erste Testfunktion übertragen mit
+ (2i+1)xP_i=(i+1)P_(i+1)+iP_(i-1).
+Dadurch entfallen numerische Quadratur und die Auswertung von Logarithmen
+direkt an den singulären Endpunkten.
+
+4. Vollständiger hoher Gram
+Mit X=V-S in der unnormierten Matrixnotation ist der Gesamtgram von X
+ C=V²+S²-VS-(VS)^T.
+Zunächst wird für k=0,...,447 die niedrige Projektion abgezogen, also
+ (2k+1) X_ki X_kj je k. Für k=448,...,608 kommt die Differenz
+ (2k+1) [(X_ki-K_ki)(X_kj-K_kj)-X_ki X_kj]
+hinzu. Die restlichen hohen Grade von X sind schon vollständig in C
+enthalten. Der diagonale Anteil D_H+q0 I hat für niedrige Eingaben kein
+hohes Bild. Die Projektionsgewichte 2k+1 sind die inversen Normquadrate.
+Vor dieser Subtraktion sind auch die Grade 0 und 1 im niedrigen Raum.
+
+Für p=0,1 verwendet die Momentkorrektur danach die Spalten
+ sqrt(2i+1)(P_i - (m_i/m_p) P_p),  i=p+2,p+4,..., i<=447,
+m_i=Integral P_i(x) exp(cx/2) dx/2. Für z=c/2 gibt Rodrigues die positive
+Reihe mit Anfang z^i/(2i+1)!! und Quotient z²/(2k(2i+2k+1)) ab k=1.
+Nach Term 130 ist die gesamte Restsumme kleiner als der letzte einbezogene
+Term. Beide Kongruenzen werden explizit je Matrixeintrag gebildet.
+
+5. Rundungsrichtung und Abnahme
+Jedes Intervall hat ganzzahlige Endpunkte mit gemeinsamem Nenner 2^bits.
+GMP rechnet die ganzen Operationen exakt. Division und Wechsel der
+Genauigkeit runden das untere Ende ab und das obere auf. Wurzeln werden
+durch die ganzzahlige Wurzel und eine zusätzliche obere Einheit begrenzt.
+Für log, pi und EulerGamma verwendet der Prüfer gerichtetes MPFR mit
+64 Zusatzbits. Die Nullintervalle in größerer Arbeitspräzision sind exakt.
+Nach außen wird auf den Raster 10^-100 gerundet. Für jeden unabhängigen
+Eintrag prüft der Vergleich untere und obere Inklusion sowie Gleichheit.
+Die vier Matrizen sind symmetrisch, wozu auch im Archiv die gespiegelten
+Intervalle exakt übereinstimmen müssen. Die Rechenbasis umfasst GMP, MPFR,
+den Compiler und den hier lesbaren Algorithmus. Die Zahlenprüfung ist
+ein Vergleich mit den Modellintegralen unter obigen mathematischen Definitionen.
+
+6. Gamma-Modell und Fehler
+Der unten ausführbare Teil beginnt direkt mit
+  1+4z k_reg(2z) = 2z exp(z)/sinh(2z).
+Diese Funktion ist bis zum Kreis |z|=31/20 analytisch. Auf dem Kreis
+gilt |cosh(z)|>=cos(31/20)>1/50. Bei |Re z|>=3/10 ist |sinh(z)|>3/10,
+sonst ist 3/2<|Im z|<=31/20<pi/2 und der Sinus liefert dieselbe Grenze.
+Daher gilt |k_reg(2z)|<16. Cauchy liefert den unten verwendeten Taylorrest
+auf [0,13/10]. Die Rekursion benutzt nur eine Produktidentität.
+Für x=cos(theta)=20z/13-1 liefert z=(13/40)(2+2cos(theta)) die
+Binomialgewichte der Chebyshev-Entwicklung. Die Summe der ausgelassenen
+Gewichte wird direkt ermittelt und zusätzlich mit der geometrischen
+Majorante des Archivs verglichen. Jeder beibehaltene Beitrag wird vor
+der Summierung nach unten auf Einheiten 10^-162 gerundet. Wegen |T_j|<=1
+genügt die Anzahl dieser Beiträge als Rundungspreis in diesen Einheiten.
+Die explizite Potenzform von T_j(2u-1) folgt z.B. durch die Rekursion
+T_(j+1)=2(2u-1)T_j-T_(j-1), mit T_0=1 und T_1=2u-1.
+Der Koeffizientenhash umfasst die 161 kanonischen Bruchtexte in aufsteigender
+Potenzreihenfolge und den archivierten Fehlerbruch, je mit einem LF am Ende.
+Er ist ein aus dem v2-Archiv ausgelesener Vergleichswert. Ohne Archivdatei
+prüft das Programm gegen diesen Fingerabdruck. Mit Archiv vergleicht es
+zusätzlich dessen SHA-256 und alle Bruchtexte direkt.
+
+Für die skalierte Operatornorm folgt eK <= 2c mal Uniformfehler, weil dmu
+Gesamtmasse 1 hat und das Kernargument z=c|x-y|/2 in [0,c] liegt.
+
+7. Hochraum und Übertragung der Modellfehler
+Auf [-1,1] wird das Zellgewicht w gerade fortgesetzt, außerhalb gleich null.
+Für jede Translation wird das abgeschlossene Bild einer ganzen Quellzelle
+nach außen eingeschlossen. Beide Vorzeichen und alle acht Kanäle gehen ein.
+Da die Gewichte positiv sind und die Richtungen ein symmetrisches Paar bilden,
+liefert 2|u(x)u(y)| <= |u(x)|^2 w(y)/w(x) + |u(y)|^2 w(x)/w(y)
+nach Integration die Formschranke für S. Der Abzug des Potentials benutzt
+sein Minimum in der Quellzelle. Randpunkte der Zerlegung sind Nullmengen.
+
+Analytischer Anschluss an den Hochblock
+Mit c=log(13)/2, z=v/2, b=sinh(z)/z ist die Ableitung von k_reg(v)
+gleich (-sech(z)tanh(z) + (1-cosh(z)/b^2)/z^2)/8 für z>0.
+Auf [0,1.3] folgt cosh(z)<2 aus der unten abgenommenen Reihenmajorante.
+Dann cosh(z)-1 <= z^2 und b-1 <= z^2/3 durch zweimaliges Integrieren
+bzw. Mitteln, also b^2-1 <= z^2. Somit genügt |k_reg'|<=3/8.
+Der Kern 2c k_reg(c|x-y|) hat schwache x-Ableitung vom Betrag <=2c^2*3/8.
+Die gewichtete Legendre-Ableitungsenergie der Grade ab N dominiert N(N+1)
+mal deren L²-Normquadrat. Integration auch in y ergibt die verwendete
+Hilbert-Schmidt-Schranke, denn das Mittel von 1-x² ist 2/3.
+Die Trägerkorrektur der hohen Grade hat Norm <= em nach Taylor-Rest
+mit exp(c/2)<2 und Division durch einen Momentkoeffizienten >1/4.
+Für den normierten Träger e vom Grad 0 oder 1 gilt ||Qe||<100.
+Es genügen H_1=1, ||e||_inf<2, ||V||_2<2 aus V<=-log(1-|x|)/2,
+||S||<=16, |q0|<3 und die obige Ableitung ab k_reg(0)=1/4.
+Die Hochblockkorrektur kostet daher <=200 em + 100 em².
+Der Abzug 4 delta I setzt die bekannte Momentkartenschranke ||M||<=2 voraus.
+
+Abgrenzung zum Gramtest
+Sei B0 die Kreuzabbildung mit korrigierter niedriger Karte M_L und rohem
+hohem Eingang v. Beim wahren hohen Eingang v + alpha(v)e kostet die
+Differenz im unverschobenen Kreuzblock <= ||M_L|| ||Qe|| em <= 200 em.
+Die Gammaapproximation auf dem rohen hohen Eingang kostet <=2 eK, sofern
+||K-Kmodell||<=eK gilt. So folgt eB<=2 eK+200 em. Die Verschiebung wurde
+bereits diagonal bezahlt. 
+
+8. Schurtests und physische Umrechnung
+1. Direkter Schurtest
+Für die verschobene Form B = q13 - 10^-80 I gilt voraussetzungsgemäß auf
+freien orthogonalen Koordinaten (l,v) die Blockuntergrenze mit niedrigem Block
+L0 - eL I, Kreuzblock B0_wahr und hohem Block h I. Dabei ist die physische
+Strafe schon diagonal bezahlt. Für den Kreuzblock gelte
+B0_wahr B0_wahr* <= Gplus = (1+tau) G0 + E I.
+Zum Nachweis von B[M(l+v)] >= s (||l||^2 + ||v||^2) genügt h > s und
+    F(s) = L0 - (eL+s) I - Gplus/(h-s) > 0.
+Das folgt durch quadratische Ergänzung mit dem hohen Block (h-s)I.
+Der Durchlauf mit Nenner h prüft zusätzlich die ältere Aussage F(0) >= s I.
+Die Spurabschätzung wird nur zur Kontrolle des ursprünglichen r mitgeführt.
+
+2. Momentkarte
+Im Raum mit Maß dt/2 auf (-1,1) sei a = log(13)/4 < 13/20. Die letzte
+Ungleichung folgt aus der Exponentialreihe, siehe Test unten. Für u senkrecht
+zum normierten Träger e ist M u = u - e <m,u>/<m,e>. Orthogonalität liefert
+    ||M||^2 = ||m||^2 / |<m,e>|^2.
+Gerade gilt e=1 und m=cosh(at). Für T gleichverteilt auf [0,1] ist dieses
+Verhältnis 1 + Var(m(T))/E[m(T)]^2. Die Ableitung von f(y)=cosh(a sqrt(y))
+ist bis zum Rand stetig und durch a sinh(a)/2 < 23/100 beschränkt
+(positive Potenzreihe). Für unabhängige Kopien X,X' gilt
+2 Var(f(X)) = E[(f(X)-f(X'))^2]. Deshalb
+    Var(m(T)) <= (23/100)^2 Var(T^2) = (23/100)^2 * 4/45 < 1/200.
+Ungerade gilt e=sqrt(3)t und m=sinh(at). Nun ist dasselbe Verhältnis
+1 + Var(w)/E[w]^2 für w(t)=sinh(at)/(at), w(0)=1, mit Maß 3t^2 dt auf [0,1].
+Die Reihe liefert 1 <= w(t) <= 1 + (8/100)t^2. Es folgt
+    Var(w) <= E[(w-1)^2] <= (8/100)^2 * 3/7 < 1/200.
+Beide Erwartungswerte sind mindestens 1. Damit ist ||M||^2 <= 201/200.
+Der physische Boden der penalisierten Form ist also mindestens 200s/201.
+Für q13 selbst kommt noch 10^-80 hinzu. Auf der Produktformdomäne mit
+unitärem J und vollständiger Hilbertquelle C z ist x=-(A11-10^-80 I)^-1 C z
+zulässig. Auswertung dort gibt ebenso (200s/201 + 10^-80) W als Schalenboden.
+
+3. Ganzzahlige Abnahme
+Skala D=10^100. Jedes Rohintervall hat Breite höchstens 1/D. In D-Einheiten
+runden wir A_unten - c G_oben ab. Da 0<c<1, ist der Eintragsfehler <3.
+Die Diagonalstrafe wird separat aufgerundet. Abzug von 3n I deckt die
+Operatornorm des symmetrischen Eintragsfehlers. Bei jedem Schurschritt
+wird das abzuziehende Produkt durch den positiven Pivot ganzzahlig nach
+unten dividiert, auch für negative Zahlen. Der resultierende symmetrische
+Fehler hat Einträge vom Betrag <1. Abzug der Restdimension mal I sichert
+somit wieder eine Loewner-Untergrenze. Induktion über die positiven Pivots
+beweist strikte Positivität des getesteten endlichen Blocks. Die Pivotwerte
+sind keine Eigenwertschranken. Diese Rechnung verwendet keine FLINT-Aufrufe.
+
+Die Kandidaten s sind die Felder parities.*.finite_lower des Dokuments
+ERGEBNIS.json mit SHA-256 nach LF-Normierung
+8a57d115267c7e596140de2d49d0590665ed20c313ebf1cdd2315257429a094f.
+Die Prüfsumme der neu erzeugten Dreiecke bezieht sich auf jede Zeile
+'Tag Parität i j Untergrenze Obergrenze' mit LF in der Ausgabereihenfolge
+des C++-Programms. Der Hash eines Rechenlaufs kann die Prüfung des
+Algorithmus und der analytischen Voraussetzungen nicht leisten.
+"""
+
+CPP = r'''// A13, second integration by Legendre recurrences. C++17, GMP and MPFR.
+// Input: 161 rational monomial coefficients in ascending order, one per line.
+// Outputs: both full symmetric matrices in each parity, lower triangles.
+// All enclosing endpoints have common denominator 2^bits within each stage.
+// Reductions of precision always round outwards. Do not compile with NDEBUG.
+#include <gmpxx.h>
+#include <mpfr.h>
+#include <algorithm>
+#include <cassert>
+#include <iostream>
+#include <string>
+#include <vector>
+#ifdef NDEBUG
+#error Assertions required
+#endif
+using Z = mpz_class;
+int bits = 4400;
+constexpr int n = 447, last = 608, length = n + last;
+Z unit() { return Z(1) << bits; }
+Z floor_div(const Z& x, const Z& d) {
+    assert(d>0);
+    Z r;
+    mpz_fdiv_q(r.get_mpz_t(), x.get_mpz_t(), d.get_mpz_t());
+    return r;
+}
+struct I {
+    Z l,h;
+    I(long k=0): l(Z(k)<<bits),h(l) {}
+    I(Z a,Z b):l(std::move(a)),h(std::move(b)) { assert(l<=h); }
+    I narrow(int from) const {
+        assert(from>=bits);
+        return {l>>(from-bits),-((-h)>>(from-bits))};
+    }
+};
+using Vec=std::vector<I>;
+using Mat=std::vector<Vec>;
+I rat(const Z& a,const Z& b) {
+    return {floor_div(a<<bits,b),-floor_div((-a)<<bits,b)};
+}
+I operator+(const I& a,const I& b){return {a.l+b.l,a.h+b.h};}
+I operator-(const I& a,const I& b){return {a.l-b.h,a.h-b.l};}
+I operator-(const I& a){return {-a.h,-a.l};}
+I operator*(const I& a,long k){
+    return k>=0 ? I(a.l*k,a.h*k) : I(a.h*k,a.l*k);
+}
+I operator/(const I& a,long k){
+    return {floor_div(a.l,k),-floor_div(-a.h,k)};
+}
+I operator*(const I& a,const I& b){
+    Z low,high;
+    if(a.l>=0){
+        low = b.l>=0 ? Z(a.l*b.l) : Z(a.h*b.l);
+        high = b.h>=0 ? Z(a.h*b.h) : Z(a.l*b.h);
+    } else if(a.h<=0){
+        low = b.h>=0 ? Z(a.l*b.h) : Z(a.h*b.h);
+        high = b.l>=0 ? Z(a.h*b.l) : Z(a.l*b.l);
+    } else {
+        low=std::min(Z(a.l*b.h),Z(a.h*b.l));
+        high=std::max(Z(a.l*b.l),Z(a.h*b.h));
+    }
+    return {low>>bits,-((-high)>>bits)};
+}
+I reciprocal(const I& a){
+    assert(a.l>0);
+    Z num=Z(1)<<(2*bits);
+    return {floor_div(num,a.h),-floor_div(-num,a.l)};
+}
+I operator/(const I& a,const I& b){return a*reciprocal(b);}
+I root(const I& a){
+    assert(a.l>=0);
+    Z x=a.l<<bits, y=a.h<<bits;
+    return {sqrt(x),sqrt(y)+1};
+}
+enum Kind {LOG,PI,EULER};
+I special(Kind kind, const I& a=I(1)){
+    auto endpoint=[&](const Z& z, mpfr_rnd_t rnd) {
+        assert(z>0);
+        mpfr_t x;
+        mpfr_init2(x,bits+64);
+        if(kind==LOG){
+            assert(mpfr_set_z_2exp(x,z.get_mpz_t(),-bits,rnd)==0);
+            mpfr_log(x,x,rnd);
+        }else if(kind==PI) mpfr_const_pi(x,rnd);
+        else mpfr_const_euler(x,rnd);
+        mpfr_mul_2si(x,x,bits,rnd);
+        Z y;
+        mpfr_get_z(y.get_mpz_t(),x,rnd);
+        mpfr_clear(x);
+        return y;
+    };
+    return {endpoint(a.l,MPFR_RNDD),endpoint(a.h,MPFR_RNDU)};
+}
+I ln(const I& a){return special(LOG,a);}
+struct Channel { I d,w; };
+Vec legendre(const I& x,int degree){
+    Vec p(degree+1);
+    p[0]=1; p[1]=x;
+    for(int k=1;k<degree;k++)
+        p[k+1]=(x*p[k]*(2*k+1)-p[k-1]*k)/(k+1);
+    return p;
+}
+// Edge values (K P_j)(1) by the beta integral of (1-y)^k P_j.
+Vec gamma_edge(const I& c) {
+    Vec edge(length+2);
+    I power=1;
+    for(int k=0;k<=160;k++){
+        std::string value;
+        assert(bool(std::cin>>value));
+        mpq_class coeff(value);
+        I term=c*2*rat(coeff.get_num(),coeff.get_den())*power/(k+1);
+        for(int j=0;j<=k;j++){
+            edge[j]=edge[j]+term;
+            term=term*(j-k)/(k+j+2);
+        }
+        power=power*c;
+    }
+    return edge;
+}
+// For both translation and Gamma kernels, integration by parts in x,y
+// leaves boundary values. For S^2 the boundary sum is over whole cells.
+template<class Boundary>
+Mat from_derivatives(int total,Boundary boundary){
+    Mat matrix(last+1,Vec(n+1));
+    Vec prev(total+2),prev2(total+2);
+    for(int j=0;j<=n;j++){
+        Vec cur(total+2);
+        for(int i=j;i+j<=total;i+=2){
+            I b=boundary(i+1,j);
+            if(i) b=b-boundary(i-1,j);
+            if(j>=2){
+                b=b-boundary(i+1,j-2);
+                if(i) b=b+boundary(i-1,j-2);
+            }
+            if(j) b=b-(prev[i+1]-prev[i-1])*(2*j-1);
+            cur[i]=b/(2*i+1);
+            if(j>=2) cur[i]=cur[i]+prev2[i];
+            if(i<=last) matrix[i][j]=cur[i];
+            if(i<=n) matrix[j][i]=cur[i];
+        }
+        prev2.swap(prev);
+        prev.swap(cur);
+    }
+    return matrix;
+}
+Mat from_edges(const Vec& edge){
+    return from_derivatives(length,[&](int i,int j){return edge[i]+edge[j];});
+}
+// Exact positive half partition. Store both one-sided polynomial values
+// at jumps. Pairing the reflected half cancels the factor 1/2.
+struct Jump { Vec values; int sign; };
+std::vector<Jump> cell_edges(const std::vector<Channel>& channels){
+    Vec cuts={0,1};
+    for(const auto& ch:channels){
+        assert(ch.d.l>0 && ch.d.h<2*unit());
+        I x=I(1)-ch.d;
+        assert(x.l>0 || x.h<0);
+        cuts.push_back(x.l>0 ? x : -x);
+    }
+    std::sort(cuts.begin(),cuts.end(),[](const I&a,const I&b){return a.l<b.l;});
+    std::vector<Jump> jumps;
+    for(size_t j=1;j<cuts.size();j++){
+        assert(cuts[j-1].h<cuts[j].l);
+        I mid=(cuts[j-1]+cuts[j])/2;
+        for(int side:{-1,1}){
+            I x=side<0 ? cuts[j-1] : cuts[j];
+            Vec sums(2*n+2);
+            for(const auto& ch:channels) for(int sign:{-1,1}){
+                I shift=ch.d*sign;
+                I test=mid+shift;
+                if(test.l>unit() || test.h< -unit()) continue;
+                assert(test.l> -unit() && test.h<unit());
+                Vec values=legendre(x+shift,2*n+1);
+                for(int i=0;i<=2*n+1;i++) sums[i]=sums[i]+ch.w*values[i];
+            }
+            jumps.push_back({std::move(sums),side});
+        }
+    }
+    return jumps;
+}
+Mat shift_square(const std::vector<Jump>& jumps){
+    Mat boundary(2*n+2,Vec(n+1));
+    for(int j=0;j<=n;j++)
+        for(int i=1-j%2;i+j<=2*n+1;i+=2){
+            I t;
+            for(const auto& jump:jumps)
+                t=t+(jump.values[i]*jump.values[j])*jump.sign;
+            boundary[i][j]=t;
+        }
+    return from_derivatives(2*n,[&](int i,int j){return boundary[i][j];});
+}
+// Convert monomial moments to integrals against P_i by a recurrence on
+// integrals of x^r P_i. All arithmetic uses outward dyadic rounding.
+Vec moments_to_legendre(Vec row){
+    Vec out(row.size()),prev(row.size());
+    for(int i=0;i<int(out.size());i++){
+        out[i]=row[0];
+        for(int r=0;r+1<int(row.size())-i;r++)
+            prev[r]=(row[r+1]*(2*i+1)-prev[r]*i)/(i+1);
+        prev.swap(row);
+    }
+    return out;
+}
+Vec square_moments(const I& log2, const I& pi){
+    Vec row(2*n+1);
+    I a=-log2,b=-(pi*pi)/12;
+    for(int j=0;j<=2*n;j+=2){
+        a=a+I(1)/(j+1);
+        b=b+I(1)/((j+1)*(j+1));
+        row[j]=(a*a+b)/(j+1);
+    }
+    return moments_to_legendre(row);
+}
+// Integrals from -1 to u of x^j V(x) dx. Use the integral of
+// x^(j+2)/(1-x^2) and the full [0,1] moments from the beta derivative.
+Vec mixed_moments(const I& u,const I& log2){
+    I v=-ln(I(1)-u*u)/2;
+    I primitive[2]={(ln(I(1)+u)-ln(I(1)-u))/2,v};
+    I power=1,odd=-log2,harmonic;
+    Vec values(2*n+1);
+    for(int j=0;j<=2*n;j++){
+        power=power*u;
+        primitive[j%2]=primitive[j%2]-power/(j+1);
+        I start;
+        if(j%2==0){
+            odd=odd+I(1)/(j+1);
+            start=odd;
+        }else{
+            harmonic=harmonic+I(1)/(j+1);
+            start=-harmonic;
+        }
+        values[j]=(power*v-primitive[j%2]+start)/(j+1);
+    }
+    return moments_to_legendre(values);
+}
+// P_{j+1}(x+d) from the three-term recurrence. x acts on P_i(x).
+void accumulate(Mat& m,Vec row,const I& d,const I& weight){
+    int total=int(row.size())-1;
+    assert(total>=int(m.size())-1+n);
+    Vec prev(total+1);
+    for(int j=0;j<=n;j++){
+        for(int i=j%2;i<int(m.size());i+=2) m[i][j]=m[i][j]+weight*row[i];
+        for(int i=0;i<total-j;i++){
+            I t=row[i+1]*(i+1);
+            if(i) t=t+row[i-1]*i;
+            t=t/(2*i+1)+d*row[i];
+            prev[i]=(t*(2*j+1)-prev[i]*j)/(j+1);
+        }
+        row.swap(prev);
+    }
+}
+Vec narrow(const Vec& v,int from){
+    Vec result;
+    result.reserve(v.size());
+    for(const auto& a:v) result.push_back(a.narrow(from));
+    return result;
+}
+void reduce(Mat& m,int from){
+    for(auto& row:m) for(auto& x:row) x=x.narrow(from);
+}
+Vec moments(const I& z){
+    Vec result(n+1);
+    I lead=1;
+    for(int i=0;i<=n;i++){
+        if(i) lead=lead*z/(2*i+1);
+        I term=1,sum=1;
+        for(int k=1;k<=130;k++){
+            term=term*z*z/(2*k*(2*i+2*k+1));
+            sum=sum+term;
+        }
+        // z<1; all future ratios <1/2, so tail <= last retained term.
+        result[i]=lead*(sum+I(0,term.h));
+    }
+    return result;
+}
+void print_interval(const char* label,int parity,int i,int j,const I& value){
+    static Z decimal=[](){Z t;mpz_ui_pow_ui(t.get_mpz_t(),10,100);return t;}();
+    std::cout<<label<<" "<<parity<<" "<<i<<" "<<j<<" "<<((value.l*decimal)>>bits)
+             <<" "<<-((-value.h*decimal)>>bits)<<"\n";
+}
+void finish(const Mat& v,const Mat& v2,const Mat& s,const Mat& s2,
+            const Mat& vs,const Mat& gamma,const I& q0,const Vec& moment){
+    Vec harm(n+1);
+    for(int i=1;i<=n;i++)harm[i]=harm[i-1]+I(1)/i;
+    for(int p=0;p<2;p++){
+        Mat a(n+1,Vec(n+1)),gram(n+1,Vec(n+1));
+        Vec scale(n+1),ratio(n+1);
+        for(int i=p;i<=n;i+=2){
+            ratio[i]=moment[i]/moment[p];
+            scale[i]=root(I(2*i+1));
+            for(int j=p;j<=i;j+=2){
+                I q=v[i][j]-s[i][j]-gamma[i][j];
+                if(i==j)q=q+(harm[i]+q0)/(2*i+1);
+                a[i][j]=a[j][i]=q;
+                // Full Gram of V-S, then replace low projection and
+                // add Gamma by taking the difference of two products.
+                I g=v2[i][j]+s2[i][j]-vs[i][j]-vs[j][i];
+                for(int k=p;k<=last;k+=2){
+                    I x=v[k][i]-s[k][i],y=v[k][j]-s[k][j];
+                    I corr=-(x*y);
+                    if(k>n) corr=corr+(x-gamma[k][i])*(y-gamma[k][j]);
+                    g=g+corr*(2*k+1);
+                }
+                gram[i][j]=gram[j][i]=g;
+            }
+        }
+        for(int i=p+2;i<=n;i+=2) for(int j=p+2;j<=i;j+=2){
+            auto apply=[&](const Mat& m) {
+                return scale[i]*scale[j]*(m[i][j]-ratio[i]*m[p][j]
+                    -ratio[j]*m[i][p]+ratio[i]*ratio[j]*m[p][p]);
+            };
+            int ii=(i-p)/2-1,jj=(j-p)/2-1;
+            print_interval("A",p,ii,jj,apply(a));
+            print_interval("G",p,ii,jj,apply(gram));
+        }
+    }
+}
+int main(){
+    int original=bits;
+    I c=ln(13)/2, log2=ln(2), pi=special(PI);
+    I q0=-ln(pi*c*2)-special(EULER);
+    assert(c.l>unit() && c.h<2*unit());
+    std::vector<Channel> channels;
+    for(auto [q,p]:std::vector<std::pair<int,int>>{{2,2},{3,3},{4,2},{5,5},{7,7},{8,2},{9,3},{11,11}})
+        channels.push_back({ln(q)/c,ln(p)/root(q)});
+    Vec ge=gamma_edge(c),se(length+2);
+    Vec moment=moments(c/2);
+    std::cerr<<"Edge integrals and moments\n";
+    for(const auto& ch:channels){
+        Vec a=legendre(I(1)-ch.d,length+1);
+        for(int i=0;i<=length+1;i++)se[i]=se[i]+ch.w*a[i];
+    }
+    auto jumps=cell_edges(channels);
+    Vec vv=square_moments(log2,pi);
+    std::vector<Vec> start;
+    for(const auto& ch:channels)start.push_back(mixed_moments(I(1)-ch.d,log2));
+    std::cerr<<"Mixed and squared potential seeds\n";
+    bits=2048;
+    Mat vs(n+1,Vec(n+1)),v2(n+1,Vec(n+1));
+    accumulate(v2,narrow(vv,original),0,1);
+    for(size_t i=0;i<channels.size();i++){
+        accumulate(vs,narrow(start[i],original),channels[i].d.narrow(original),channels[i].w.narrow(original));
+        std::cerr<<"Mixed channel "<<i+1<<"\n";
+    }
+    bits=1500;
+    Mat s=from_edges(narrow(se,original)),gamma=from_edges(narrow(ge,original));
+    for(auto& j:jumps) j.values=narrow(j.values,original);
+    Mat s2=shift_square(jumps);
+    std::cerr<<"Boundary recurrences complete\n";
+    bits=512;
+    reduce(s,1500);reduce(gamma,1500);reduce(s2,1500);reduce(v2,2048);reduce(vs,2048);
+    // V independently via the full first column and the same x recurrence.
+    bits=2048;
+    Vec v0(length+1);
+    Mat v(last+1,Vec(n+1));
+    v0[0]=I(1)-log2.narrow(original);
+    for(int k=2;k<=length;k+=2)v0[k]=rat(1,k*(k+1));
+    accumulate(v,v0,0,1);
+    bits=512;reduce(v,2048);
+    finish(v,v2,s,s2,vs,gamma,q0.narrow(original),narrow(moment,original));
+}
+'''
+
+from fractions import Fraction as Q
+from hashlib import sha256
+from math import ceil, comb, factorial, isqrt
+from pathlib import Path
+import gzip
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+if not __debug__:
+    raise RuntimeError("Ohne -O starten.")
+if len(sys.argv) > 2:
+    raise SystemExit("Aufruf: python A13-Integralpruefung.txt [ROH.json.gz]")
+
+# Cauchy-Kontrolle auf dem Kreis |z|=31/20. Die ungerade letzte
+# Summennummer gibt bei diesen alternierenden Reihen eine Untergrenze.
+R = Q(31, 20)
+cos_lower = sum((-1)**j * R**(2*j) / factorial(2*j) for j in range(8))
+assert cos_lower > Q(1, 50)
+assert R**2 - Q(3, 10)**2 > Q(3, 2)**2
+assert Q(3, 2) - Q(3, 2)**3/6 > Q(3, 10)
+assert (50 + Q(10, 3) + 1/R)/4 < 16
+
+J, M, D = 1024, 160, 10**162
+ratio = Q(26, 31)
+cauchy = 16*ratio**(J+1)/(1-ratio)
+
+# F(z)=1+4z*k_reg(2z) erfüllt F(z)*sinh(2z)/(2z)=exp(z).
+# b[n]=F^(n)(0). Der Taylor-Koeffizient von k_reg(2z) ist
+# b[k+1]/(4*(k+1)!). Binomialkoeffizienten per Rekursion.
+b = [Q(1)]
+for n in range(1, J+2):
+    value = Q(1)
+    choose = 1
+    for j in range(2, n+1, 2):
+        choose = choose*(n-j+2)*(n-j+1)//(j*(j-1))
+        value -= b[n-j] * (choose << j) / (j+1)
+    b.append(value)
+assert b[:4] == [1, 1, Q(-1, 3), -3]
+
+# Chebyshev-Koeffizienten auf x=20z/13-1. Die exakte Summe
+# der ausgelassenen Binomialgewichte folgt aus ihrer Gesamtsumme.
+nums = [0]*(M+1)
+factor = Q(1, 4)
+omitted = 0
+geometric = 0
+for k in range(J+1):
+    v = b[k+1]*factor*D
+    central = comb(2*k, k)
+    mass = 0
+    for j in range(min(M, k)+1):
+        weight = central if j == 0 else 2*central
+        mass += weight
+        nums[j] += (v.numerator*weight)//v.denominator
+        central = central*(k-j)//(k+j+1)
+    missing = 4**k - mass
+    assert missing >= 0
+    omitted += ceil(abs(v)*missing)
+    if k > M:
+        # Ab j=M+1 ist das Verhältnis höchstens (k-M-1)/(k+M+2).
+        majorant = Q(2*central*(k+M+2), 2*M+3)
+        assert missing <= majorant
+        geometric += ceil(abs(v)*majorant)
+    else:
+        assert missing == 0
+    factor *= Q(13, 40*(k+2))
+
+# Explizite Koeffizienten von T_j(2u-1), u=10z/13.
+# Für j>0 ist [u^m] gleich
+# (-1)^(j-m) * 4^m * j/(j+m) * binom(j+m,2m).
+coeff = []
+for m in range(M+1):
+    t = nums[0] if m == 0 else 0
+    for j in range(max(1,m), M+1):
+        a, rem = divmod(4**m*j*comb(j+m, 2*m), j+m)
+        if rem:
+            raise ArithmeticError("Nichtganzzahliger Teilterm")
+        t += (-1)**(j-m)*a*nums[j]
+    coeff.append(str(Q(t,D)*Q(10,13)**m))
+
+rounding_units = (J+1)*(M+1)
+budget = cauchy + Q(geometric + rounding_units, D)
+direct = cauchy + Q(omitted + rounding_units, D)
+assert direct <= budget < Q("2.10527e-62")
+assert Q(13,5)*budget < Q("5.474e-62")
+digest = sha256(("\n".join(coeff + [str(budget)])+"\n").encode("ascii")).hexdigest()
+assert digest == "3131f709eb04e45235fc250da07f1f8ac16f860bf3fdfac81f8d66e529ac4c62"
+print("Koeffizienten:", len(coeff))
+print("SHA-256 der 161 Brüche und des Fehlerbudgets:", digest)
+print("Fehler, aufgerundet in Einheiten 1e-70:", ceil(direct*10**70), ceil(budget*10**70))
+
+N = 448
+CELLS = 512
+SCALE = 10**27
+CHANNELS = [(2, 2), (3, 3), (4, 2), (5, 5), (7, 7), (8, 2), (9, 3), (11, 11)]
+
+
+def unit_log(x):
+    # 1 <= x <= 2, atanh-Reihe mit geometrischer Restmajorante
+    assert 1 <= x <= 2
+    z = (x-1)/(x+1)
+    power = z
+    partial = Q(0)
+    for k in range(38):
+        partial += power/(2*k+1)
+        power *= z*z
+    return 2*partial, 2*(partial + power/(77*(1-z*z)))
+
+
+log2 = unit_log(Q(2))
+
+
+def log_interval(x):
+    x = Q(x)
+    assert x >= 1
+    k = 0
+    while x > 2:
+        x /= 2
+        k += 1
+    lo, hi = unit_log(x)
+    return lo + k*log2[0], hi + k*log2[1]
+
+
+def sqrt_lower(x):
+    return Q(isqrt((x*SCALE*SCALE).__floor__()), SCALE)
+
+
+def harmonic(n):
+    return sum((Q(1, j) for j in range(1, n+1)), Q(0))
+
+
+def down(x):
+    return (x*SCALE).__floor__()
+
+
+def up(x):
+    return ceil(x*SCALE)
+
+
+cmin, cmax = (x/2 for x in log_interval(13))
+assert 1 < cmin < cmax < Q(513, 400)
+channels = []
+for q, p in CHANNELS:
+    lower, upper = log_interval(q)
+    weight = up(log_interval(p)[1]/sqrt_lower(Q(q)))
+    assert 0 < weight <= SCALE
+    channels.append((down(lower/cmax), up(upper/cmin), weight))
+
+# Positions in units of 1/(CELLS*SCALE). Reflect only after intersecting
+# each signed translated interval with [-1,1].
+stencils = []
+potential = []
+boundary = CELLS*SCALE
+for i in range(CELLS):
+    potential.append(down(log_interval(Q(CELLS**2, CELLS**2-i**2))[0]/2))
+    row = []
+    for lo, hi, weight in channels:
+        for left, right in ((lo, hi), (-hi, -lo)):
+            a = max(-boundary, i*SCALE + CELLS*left)
+            b = min(boundary, (i+1)*SCALE + CELLS*right)
+            if a > b:
+                continue
+            near = 0 if a <= 0 <= b else min(abs(a), abs(b))
+            far = max(abs(a), abs(b))
+            first = min(CELLS-1, near//SCALE)
+            last = min(CELLS-1, far//SCALE)
+            assert 0 <= first <= last < CELLS
+            row.append((first, last, weight))
+    stencils.append(row)
+
+
+def action(w, i):
+    return sum(k*max(w[j:l+1]) for j, l, k in stencils[i]) - potential[i]*w[i]
+
+
+w = [10**24]*CELLS
+for _ in range(220):
+    u = [8*SCALE*w[i] + action(w, i) for i in range(CELLS)]
+    largest = max(u)
+    w = [(x*10**24 + largest//2)//largest for x in u]
+w = [(x + 10**15//2)//10**15 for x in w]
+assert min(w) > 0
+bounds = [Q(action(w, i), SCALE*w[i]) for i in range(CELLS)]
+cap = max(bounds)
+print("Worst cell, zero-based:", bounds.index(cap))
+print("Upper bound for S-V, units of 1e-16:", ceil(cap*10**16))
+assert cap < Q("2.7102929245741214")
+
+# Standard bounds pi < 22/7 and Euler gamma < H_m - log(m).
+q0_lower = -log_interval(2*Q(22, 7)*cmax)[1] - harmonic(1024) + log_interval(1024)[0]
+assert -3 < q0_lower < 0
+x = Q(13, 10)
+assert 1 + x*x/2/(1-x*x/12) < 2
+assert 1 + x/2/(1-x/4) < 2
+loss = 2*cmax*cmax*Q(3, 8)*(sqrt_lower(Q(2, 3*N*(N+1))) + Q(1, SCALE))
+em = 8*Q(13, 20)**N/factorial(N)
+correction = 200*em + 100*em**2 + 4*Q("1e-80")
+assert correction < Q(1, 1000)
+high = harmonic(N) + q0_lower - cap - loss - Q(1, 1000)
+print("Lower bound after 0.001, units of 1e-15:", (high*10**15).__floor__())
+assert high > Q(13, 10)
+print("PASS_CONDITIONAL h = 13/10")
+
+def build(root):
+    src = root/"pruefung.cpp"
+    src.write_bytes(CPP.encode("utf-8"))
+    print("source sha256", sha256(src.read_bytes()).hexdigest(), flush=True)
+    binary = root/("gegenprobe.exe" if os.name == "nt" else "gegenprobe")
+    subprocess.run(["g++", "-std=c++17", "-O3", str(src), "-lmpfr", "-lgmpxx", "-lgmp", "-o", str(binary)], check=True)
+    return binary
+
+labels = {"A": "A", "G": "complete_model_raw_high_Gram"}
+parities = ["even", "odd"]
+n = 223
+
+archive = None
+if len(sys.argv) == 2:
+    payload = Path(sys.argv[1]).read_bytes()
+    archive_hash = sha256(payload).hexdigest()
+    assert archive_hash == "9c982ccee25bf73f413372605c0f66ffa1da2939e5241790a55318ab24a42d1e"
+    print("archive sha256", archive_hash)
+    archive = json.loads(gzip.decompress(payload))
+    assert archive["scale_digits"] == 100 and archive["cutoff"] == 447
+    assert archive["endpoint"] == "log(13)/2"
+    assert archive["Gamma_polynomial_coefficients"] == coeff
+    assert archive["Gamma_kernel_error_exact"] == str(budget)
+
+matrices = {}
+for p, name in enumerate(parities):
+    for tag, key in labels.items():
+        matrices[p, tag] = [[None]*n for _ in range(n)]
+        if archive is not None:
+            matrix = archive["parities"][name][key]
+            assert len(matrix) == n and all(len(row) == n for row in matrix)
+            assert all(matrix[i][j] == matrix[j][i] for i in range(n) for j in range(i))
+
+integrator_input = ("\n".join(coeff)+"\n").encode("ascii")
+with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryFile() as out:
+    binary = build(Path(directory))
+    subprocess.run([str(binary)], input=integrator_input, stdout=out, check=True)
+    out.seek(0)
+    digest = sha256()
+    for line in out:
+        digest.update(line.replace(b"\r\n", b"\n"))
+        tag, *parts = line.decode("ascii").split()
+        p, i, j, lo, hi = map(int, parts)
+        assert 0 <= j <= i < n and 0 <= hi-lo <= 1 and p in (0, 1) and tag in labels
+        matrix = matrices[p, tag]
+        assert matrix[i][j] is None
+        matrix[i][j] = matrix[j][i] = (lo, hi)
+
+count = 0
+for (p, tag), matrix in matrices.items():
+    for i in range(n):
+        for j in range(i+1):
+            pair = matrix[i][j]
+            assert pair is not None
+            count += 1
+            if archive is not None:
+                stored = archive["parities"][parities[p]][labels[tag]][i][j]
+                assert pair == tuple(map(int, stored)), (p, tag, i, j, pair, stored)
+    print(parities[p], tag, n*(n+1)//2, "intervals", "equal to archive" if archive is not None else "reconstructed")
+print("computed triangles sha256 (LF)", digest.hexdigest())
+assert digest.hexdigest() == "8e28cdebef9ca1c94decf6cff95366991b60383c0323c965e5a9510e0cb84b71"
+assert count == 99904
+print("Equal interval pairs" if archive is not None else "Reconstructed interval pairs", count)
+
+# Exact test candidates from ERGEBNIS.json
+candidates = {
+    "even": "999999999999999999999999999999789714232439983582110532910206683855207728696387402475231179214284037241025467241106021951678628877529481157561318050039096544523250172347956832012092635196963473629923559167707863720403684078121551377941094248500552783280029/1916258562511989152008032707916307267069492182733290142879725473128237344845207590062548484014641644821775748454946465208854226125184037999677309508496455142813287582714454217488821301963496657476189820544249435548141067930000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "odd": "199999999999999999999999999999999975362540778024981384393717656150270330109107755706964240350562917416212076468762251511638754765060605817136275904180900266973353541726747367836822496458746443534490142552066218846833420116367332393727229903927989687372241/207727667879303075881610631505035779518545023427854297899405504860805555888857262153775529138598340205165742830940241505542968834079118597109382515168575463416129646413722979495576661573068900460127234856984052226855008000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+}
+
+a0 = Q(13, 20)
+assert sum((4*a0)**i / factorial(i) for i in range(10)) > 13
+# Die Quotienten ab dem Term a0^2/3! sind höchstens a0^2/20.
+tail = a0**2 / 6 / (1 - a0**2 / 20)
+assert tail < Q(8, 100) and a0**2 * (1+tail) / 2 < Q(23, 100)
+assert Q(23, 100)**2 * Q(4, 45) < Q(1, 200)
+assert Q(8, 100)**2 * Q(3, 7) < Q(1, 200)
+
+n = 223
+D = 10**100
+h = Q(13, 10)
+tau = Q(1, 10**12)
+eK = Q(13, 5) * budget
+em = 8 * a0**448 / factorial(448)
+E = (1 + 1/tau) * (2*eK + 200*em)**2
+eL = 4*eK + 4*Q("1e-80")
+
+
+def check_matrix(matrix):
+    assert len(matrix) == n and all(len(row) == n for row in matrix)
+    for i, row in enumerate(matrix):
+        for j, pair in enumerate(row):
+            assert pair == matrix[j][i]
+            assert 0 <= int(pair[1]) - int(pair[0]) <= 1
+
+
+def verify(A, G, s, denominator):
+    assert denominator > 0
+    c = (1 + tau) / denominator
+    assert 0 < c < 1
+    penalty = ceil(D * (eL + s + E / denominator)) + 3*n
+    lower = []
+    for i in range(n):
+        row = []
+        for j in range(i+1):
+            row.append(int(A[i][j][0]) - ceil(c * int(G[i][j][1])))
+        row[i] -= penalty
+        lower.append(row)
+    pivots = []
+    for k in range(n):
+        pivot = lower[k][k]
+        assert pivot > 0, (k+1, pivot)
+        pivots.append(pivot)
+        for i in range(k+1, n):
+            row = lower[i]
+            x = row[k]
+            for j in range(k+1, i+1):
+                row[j] -= (x * lower[j][k]) // pivot
+            row[i] -= n-k-1
+    return len(pivots), min(pivots)
+
+
+for parity, floor, inverse in [
+    ("even", Q("5.19253e-52"), Q("1.926e51")),
+    ("odd", Q("9.58008e-49"), Q("1.044e48")),
+]:
+    s = Q(candidates[parity])
+    assert 0 < s < h
+    p = parities.index(parity)
+    A = matrices[p, "A"]
+    G = matrices[p, "G"]
+    check_matrix(A)
+    check_matrix(G)
+    diagonal_sum = sum(int(G[i][i][1]) for i in range(n))
+    trace = (1 + tau) * Q(diagonal_sum, D) + n*E
+    assert isinstance(trace, Q)
+    assert trace < 13**2
+    print(parity, "trace upper in units of 1e-10", ceil(trace*10**10))
+    print("original count and minimum pivot in units of 1e-100", verify(A, G, s, h))
+    print("shifted count and minimum pivot in units of 1e-100", verify(A, G, s, h-s))
+    g = 200*s/201
+    conservative_s, product = {
+        "even": (Q("5.21850e-52"), Q(500040639, 500000000)),
+        "odd": (Q("9.62799e-49"), Q(31255011, 31250000)),
+    }[parity]
+    conservative_g = Q(200, 201) * conservative_s
+    assert g > conservative_g > floor
+    assert inverse*floor == product > 1
+    assert g / (s/484) == Q(96800, 201)
+    print("conservative lower (exact)", conservative_g)
+    print("inverse product", product, "improvement at matching s", g / (s/484))
+    print(parity, "conditional floor >", floor, "inverse upper", inverse)
+
+print("PASS_CONDITIONAL: 4 x 223 positive pivots on recomputed matrices.")
