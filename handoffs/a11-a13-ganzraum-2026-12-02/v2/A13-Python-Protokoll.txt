@@ -1,0 +1,236 @@
+Objekt X | A₁₁ → A₁₃ | Python-Nachrechnung vom 4. Dezember 2026
+A13-Python.txt | 725 Zeilen | 25.213 Bytes mit UTF-8 und LF
+SHA-256 2cf5ba2c900b335d5049a158cd6bb6b48148c91e855834b246699c55223dfdc8
+
+Einzeldatei im selben Verzeichnis, Python ab 3.10, nur Standardbibliothek.
+Beide lokalen Läufe nutzten Python 3.13.7 mit -I -S und aktiven Assertions.
+
+    python -I -S -X utf8 -u A13-Python.txt
+
+Der Lauf berechnet die 161 Gamma-Koeffizienten, das Fehlerbudget,
+die 512 Halbzellen, alle vier Matrixtabellen und vier Schurtests.
+Der Dreieckshash prüft die Reproduktion der ganzzahligen Intervallgrenzen.
+Für den zusätzlichen Einzelabgleich mit den Originalbytes gibt es den Aufruf
+
+    python -I -S -X utf8 -u A13-Python.txt ROH.json.gz
+
+Bei begrenzter Ausgabe A13-Python.txt in den Zeilen 1–212, 213–562 und
+563–725 lesen. Alle Grenzen sind hier einschließlich und ab 1 gezählt.
+Bei getrennten Abrufen die Blöcke ohne Zeilennummern zusammenfügen.
+Nur die Zeilenenden auf LF vereinheitlichen und ein abschließendes LF setzen.
+Vor der Ausführung die obige Prüfsumme vergleichen. Teilprüfsummen
+mit je einem LF hinter der letzten Zeile, in der Reihenfolge Zeilenbereich,
+Bytes, SHA-256
+
+1 212 6817 f7b32cadd206c3ba14aad6f7acfef4bb437631d25da384d83d2e7fa074e4c760
+213 562 11728 2de75cd847e35fc92b728289803e74365689c088e3029625c2b3bf468a9f5269
+563 725 6668 68a4bac41d3ac002b67513a2e6502c8eb7116ceb6bafde2c865725b0d0614b77
+
+Bei kurzem Zeitlimit je Aufruf können die 13 Zellen aufeinanderfolgend
+im selben Python-Prozess laufen. Die Datei enthält zwischen den Zellen je
+eine eigene Zeile mit dem Text # %%. Folgende Vorbereitung gilt für eine
+frische Python-Sitzung, in der die Datei als UTF-8-Text vorliegt.
+
+    import sys, hashlib
+    from pathlib import Path
+    path = Path("A13-Python.txt")
+    text = path.read_text(encoding="utf-8").rstrip("\n") + "\n"
+    assert hashlib.sha256(text.encode()).hexdigest() == "2cf5ba2c900b335d5049a158cd6bb6b48148c91e855834b246699c55223dfdc8"
+    cells = text.split("\n# %%\n")
+    assert len(cells) == 13 and __debug__
+    context = {"__name__": "__main__"}
+    def run_cell(i):
+        old = sys.argv
+        try:
+            sys.argv = [str(path)]
+            exec(compile(cells[i-1], "cell-"+str(i), "exec"), context)
+        finally:
+            sys.argv = old
+
+Dann run_cell(1) bis run_cell(13) jeweils genau einmal in dieser Folge
+aufrufen. Bei Abbruch innerhalb einer Zelle mit frischem Kontext neu beginnen.
+Zellen 4–7 addieren Beiträge und Zellen 9–10 schreiben die Dreiecke.
+
+1   Gamma-Polynom und Budget
+2   Hochraumtest, Definition der Rechenfunktionen und Initialisierung
+3   V und V²
+4–7 Je zwei der acht VS-Kanäle
+8   S, K und S² aus den einseitigen Randwerten
+9   Gerade Integration und Momentkorrektur
+10  Ungerade Integration und Momentkorrektur
+11  Vergleich, Kandidaten und Abnahmefunktionen
+12  Zwei gerade Schurtests
+13  Zwei ungerade Schurtests und Abschlussmeldung
+
+Bezug zum veröffentlichten C++-Prüfer
+
+Commit 4c8a8188f17a79ae7e7cf6e9c851ffffc7f5f64f
+https://github.com/Waschtl904/objekt-x-programm/blob/4c8a8188f17a79ae7e7cf6e9c851ffffc7f5f64f/handoffs/a11-a13-ganzraum-2026-12-02/v2/A13-Integralpruefung.txt#L623-L981
+
+Die Zeilen 623–981 lassen sich über GitHub einzeln mit start_line=623
+und end_line=981 lesen. Der Abschnitt umfasst 13.205 Bytes mit abschließendem
+LF und hat SHA-256 cc7dc7b3ade6eada43cb9efe2f7193a80265098e20fb36bc2073c3c8a6c67499.
+Er enthält den Python-Teil des Originalprüfers. Für seine alleinige Ausführung
+fehlt die dort vorher definierte Variable CPP. Die vollständige neue Datei
+A13-Python.txt enthält die eigenständig ausführbare Python-Variante.
+
+Übernommen sind das mathematische Modell, die Legendre-Rekursionen, die
+Gamma-Koeffizientenrechnung, der Hochraumtest und die Schurabnahme. Die
+Funktionen check_matrix und verify sind im Python-Syntaxbaum identisch.
+Die Kandidaten s und der Fehlertransport stimmen im Quelltext überein.
+Die vollständigen Matrizen entstehen hier aus einer neuen Implementierung
+mit Python-Ganzzahlen. Der Archivvergleich erfolgt erst an den Ergebnissen.
+Die beiden Implementierungen teilen mathematische Annahmen und Rechenwege.
+Der Befund ist eine projektinterne Reproduktion unter diesen Voraussetzungen.
+Die Anbindung der physischen Form an die globale Testklasse, die externe
+Begutachtung und eine allgemeine Fortsetzung sind gesonderte Fragen.
+
+Fehlerrechnung des Python-Kerns
+
+Eine Ball-Zahl steht für (x ± e)/2^b mit ganzen x,e und e ≥ 0.
+Multiplikation propagiert |x|f+|y|e+ef auf der doppelten Skala.
+Die zwei Zusatzeinheiten nach der Rückskalierung decken die Abrundung von
+Mittelpunkt und Radius. Entsprechend arbeiten die ganzzahlige Division
+und die Präzisionsreduktion. Für positive Intervalle schließt inv die
+beiden reziproken Endpunkte ein. centre verlangt vor jeder Reduktion einen
+Radius unter einer neuen Einheit und liefert einen Fehler unter zwei.
+Die Ganzzahlwurzel hat einen Fehler unter einer Einheit.
+
+Die Logarithmen verwenden Zweierpotenzen und die atanh-Reihe, π die
+Machin-Formel. Für |z| ≤ 1/2 ist der Rest beider ungerader Reihen höchstens
+zweimal der Betrag der ersten fehlenden Potenz. Die Eulerkonstante folgt
+aus Euler–Maclaurin für H_m bei m=1024. Im Integralrest nach B_128 gilt
+sup |B_128({x})| ≤ |B_128| aus der absolut konvergenten Fourierreihe mit
+gleichsignigen Kosinuskoeffizienten. Die Integration von x^(-129) von m
+bis unendlich ergibt den Restbetrag höchstens |B_128|/(128 m^128).
+
+Für die Potenzmomente gibt die Legendre-Rekursion pro Grad den Fehler
+E_neu ≤ 2 E + E_alt + 1. Bei der Verschiebung ist die Wirkung von x auf
+den ersten Index ein konvexes Mittel. Aus |d| < 2, Mittelpunktbetrag ≤ 2
+und Verschiebungsfehler ≤ 2 Einheiten folgen vor dem nächsten Legendre-
+Schritt höchstens 3 E + 6 Einheiten einschließlich beider Abrundungen.
+Damit genügt E_neu = 6 E + E_alt + 16. Die überwachten Zwischenradien
+erlauben eine Reduktion von 3160 auf 1712 und schließlich auf 432 Bits.
+
+Bei S² werden die 18 einseitigen Profile vor der Produktbildung auf
+1088 Bits reduziert. Der Betrag jedes Mittelpunktes ist höchstens 16.
+Pro Produkt ergibt das höchstens 65 letzte Einheiten, pro R einschließlich
+Rundung höchstens 1200. Vier R und eine Division kosten höchstens 4801.
+Weil i ≥ j, ist (2j−1)/(2i+1) ≤ 1. Daher genügt in der Randrekursion
+E_neu = 2 E + E_alt + 4801. Vor der Ausgabe wird E < 2^(1088−432) geprüft.
+
+Für den Gram setzt die Python-Fassung X=V−S und Y=X−K. Sie zieht die
+gewichteten X-Produkte für k=0,…,608 vom vollständigen Gram von X ab
+und addiert die Y-Produkte für k=448,…,608 mit passender Parität.
+Für k>608 ist die Gamma-Änderung null. Der vollständige X-Gram enthält
+den gesamten verbleibenden Hochanteil. Die Faktoren 2k+1 summieren sich
+über alle Grade bis 608 zu 609². Die Zentren von X,Y haben Betrag ≤64,
+die Fehler sind ≤11 Einheiten auf 432 Bit. Je Produkt genügen daher
+2·64·11 + 121/2^432 < 1410 Einheiten. Die beiden Summen werden vor dem
+gemeinsamen Abrunden exakt gebildet. Hinzu kommen 7 für V², 2 für S²,
+zweimal 56 für VS und eine Rundungseinheit. Die Momentkongruenz verwendet
+wieder Ball-Operationen. Am Ende werden beide Grenzen auf das Raster
+10^-100 nach außen gerundet. Jede Ausgabe muss eine Breite ≤10^-100 haben.
+
+Ergebnis
+
+Alle 99.904 Dreieckseinträge stimmen an beiden Grenzen im Archivlauf
+überein. Der Lauf ohne Archiv liefert denselben Dreieckshash. Die vier
+Pivotanzahlen sowie die vier kleinsten ganzzahligen Pivots stimmen mit
+dem Protokoll am obigen Commit überein. Die Zeitangaben des Zellenlaufs
+sind Messwerte dieses Rechners. Ihre Größe ist kein Abnahmekriterium.
+
+Lauf ohne Archiv in 13 Zellen mit extern gemessenen Zellenzeiten | Exitcode 0
+
+25213 2cf5ba2c900b335d5049a158cd6bb6b48148c91e855834b246699c55223dfdc8
+Koeffizienten: 161
+SHA-256 der 161 Brüche und des Fehlerbudgets: 3131f709eb04e45235fc250da07f1f8ac16f860bf3fdfac81f8d66e529ac4c62
+Fehler, aufgerundet in Einheiten 1e-70: 209879651 210526334
+Cell 1 seconds 13.13
+Worst cell, zero-based: 13
+Upper bound for S-V, units of 1e-16: 27102929245741214
+Lower bound after 0.001, units of 1e-15: 1304811026775071
+PASS_CONDITIONAL h = 13/10
+Cell 2 seconds 3.14
+Cell 3 seconds 3.16
+VS 1
+VS 2
+Cell 4 seconds 11.49
+VS 3
+VS 4
+Cell 5 seconds 10.98
+VS 5
+VS 6
+Cell 6 seconds 11.23
+VS 7
+VS 8
+Cell 7 seconds 13.79
+Boundary recurrences complete
+Cell 8 seconds 20.86
+even integrated
+Cell 9 seconds 13.59
+odd integrated
+Cell 10 seconds 13.87
+even A 24976 intervals reconstructed
+even G 24976 intervals reconstructed
+odd A 24976 intervals reconstructed
+odd G 24976 intervals reconstructed
+computed triangles sha256 (LF) 8e28cdebef9ca1c94decf6cff95366991b60383c0323c965e5a9510e0cb84b71
+Reconstructed interval pairs 99904
+Cell 11 seconds 0.08
+even trace upper in units of 1e-10 1497027404337
+original count and minimum pivot in units of 1e-100 (223, 10486102742609543316036857414801828463806041518979994293678974887639884977451280608793443978743)
+shifted count and minimum pivot in units of 1e-100 (223, 10486102742609543316036857414801828463806041518979994174500009569607120723992971558464249947765)
+conservative lower (exact) 3479/6700000000000000000000000000000000000000000000000000000
+inverse product 500040639/500000000 improvement at matching s 96800/201
+even conditional floor > 519253/1000000000000000000000000000000000000000000000000000000000 inverse upper 1926000000000000000000000000000000000000000000000000
+Cell 12 seconds 8.22
+odd trace upper in units of 1e-10 1499714795485
+original count and minimum pivot in units of 1e-100 (223, 23777995251980298481281605704584155395624101872382980208687832775419184710254397470771104942303)
+shifted count and minimum pivot in units of 1e-100 (223, 23777995251980298481281605704584155395624101872382791933623838011518454080942054561293389168887)
+conservative lower (exact) 320933/335000000000000000000000000000000000000000000000000000
+inverse product 31255011/31250000 improvement at matching s 96800/201
+odd conditional floor > 119751/125000000000000000000000000000000000000000000000000000 inverse upper 1044000000000000000000000000000000000000000000000
+PASS_CONDITIONAL: 4 x 223 positive pivots on recomputed matrices.
+Cell 13 seconds 9.51
+
+Lauf mit ROH.json.gz als Skript | Exitcode 0
+
+Koeffizienten: 161
+SHA-256 der 161 Brüche und des Fehlerbudgets: 3131f709eb04e45235fc250da07f1f8ac16f860bf3fdfac81f8d66e529ac4c62
+Fehler, aufgerundet in Einheiten 1e-70: 209879651 210526334
+Worst cell, zero-based: 13
+Upper bound for S-V, units of 1e-16: 27102929245741214
+Lower bound after 0.001, units of 1e-15: 1304811026775071
+PASS_CONDITIONAL h = 13/10
+archive sha256 9c982ccee25bf73f413372605c0f66ffa1da2939e5241790a55318ab24a42d1e
+VS 1
+VS 2
+VS 3
+VS 4
+VS 5
+VS 6
+VS 7
+VS 8
+Boundary recurrences complete
+even integrated
+odd integrated
+even A 24976 intervals equal to archive
+even G 24976 intervals equal to archive
+odd A 24976 intervals equal to archive
+odd G 24976 intervals equal to archive
+computed triangles sha256 (LF) 8e28cdebef9ca1c94decf6cff95366991b60383c0323c965e5a9510e0cb84b71
+Equal interval pairs 99904
+even trace upper in units of 1e-10 1497027404337
+original count and minimum pivot in units of 1e-100 (223, 10486102742609543316036857414801828463806041518979994293678974887639884977451280608793443978743)
+shifted count and minimum pivot in units of 1e-100 (223, 10486102742609543316036857414801828463806041518979994174500009569607120723992971558464249947765)
+conservative lower (exact) 3479/6700000000000000000000000000000000000000000000000000000
+inverse product 500040639/500000000 improvement at matching s 96800/201
+even conditional floor > 519253/1000000000000000000000000000000000000000000000000000000000 inverse upper 1926000000000000000000000000000000000000000000000000
+odd trace upper in units of 1e-10 1499714795485
+original count and minimum pivot in units of 1e-100 (223, 23777995251980298481281605704584155395624101872382980208687832775419184710254397470771104942303)
+shifted count and minimum pivot in units of 1e-100 (223, 23777995251980298481281605704584155395624101872382791933623838011518454080942054561293389168887)
+conservative lower (exact) 320933/335000000000000000000000000000000000000000000000000000
+inverse product 31255011/31250000 improvement at matching s 96800/201
+odd conditional floor > 119751/125000000000000000000000000000000000000000000000000000 inverse upper 1044000000000000000000000000000000000000000000000
+PASS_CONDITIONAL: 4 x 223 positive pivots on recomputed matrices.

@@ -1,0 +1,725 @@
+"""A13 v2 | Volltest in Python 3.10+ mit Standardbibliothek.
+python -I -S -X utf8 -u A13-Python.txt
+Bei Zeitlimits können die durch # %% markierten Zellen der Reihe nach
+im selben Python-Prozess ausgeführt werden. Details im Laufprotokoll.
+Optional als weiteres Argument ROH.json.gz zum Abgleich aller Originalgrenzen.
+Modell, Rekursionen und s-Kandidaten wie in A13-Integralpruefung.txt am Commit
+4c8a8188f17a79ae7e7cf6e9c851ffffc7f5f64f. Geändert sind Rechenkern und
+Fehlerrechnung. Die Abschnitte zum Gamma-Modell, zum Hochraum und zur
+Schurabnahme übernehmen die Python-Rechnung dieses Commits.
+"""
+from fractions import Fraction as Q
+from hashlib import sha256
+from math import ceil, comb, factorial, isqrt
+from pathlib import Path
+import gzip
+import json
+import sys
+
+if not __debug__:
+    raise RuntimeError("Ohne -O starten.")
+if len(sys.argv) > 2:
+    raise SystemExit("Aufruf: python A13-Python.txt [ROH.json.gz]")
+
+# Cauchy-Kontrolle auf dem Kreis |z|=31/20. Die ungerade letzte
+# Summennummer gibt bei diesen alternierenden Reihen eine Untergrenze.
+R = Q(31, 20)
+cos_lower = sum((-1)**j * R**(2*j) / factorial(2*j) for j in range(8))
+assert cos_lower > Q(1, 50)
+assert R**2 - Q(3, 10)**2 > Q(3, 2)**2
+assert Q(3, 2) - Q(3, 2)**3/6 > Q(3, 10)
+assert (50 + Q(10, 3) + 1/R)/4 < 16
+
+J, M, D = 1024, 160, 10**162
+ratio = Q(26, 31)
+cauchy = 16*ratio**(J+1)/(1-ratio)
+
+# F(z)=1+4z*k_reg(2z) erfüllt F(z)*sinh(2z)/(2z)=exp(z).
+# b[n]=F^(n)(0). Der Taylor-Koeffizient von k_reg(2z) ist
+# b[k+1]/(4*(k+1)!). Binomialkoeffizienten per Rekursion.
+b = [Q(1)]
+for n in range(1, J+2):
+    value = Q(1)
+    choose = 1
+    for j in range(2, n+1, 2):
+        choose = choose*(n-j+2)*(n-j+1)//(j*(j-1))
+        value -= b[n-j] * (choose << j) / (j+1)
+    b.append(value)
+assert b[:4] == [1, 1, Q(-1, 3), -3]
+
+# Chebyshev-Koeffizienten auf x=20z/13-1. Die exakte Summe
+# der ausgelassenen Binomialgewichte folgt aus ihrer Gesamtsumme.
+nums = [0]*(M+1)
+factor = Q(1, 4)
+omitted = 0
+geometric = 0
+for k in range(J+1):
+    v = b[k+1]*factor*D
+    central = comb(2*k, k)
+    mass = 0
+    for j in range(min(M, k)+1):
+        weight = central if j == 0 else 2*central
+        mass += weight
+        nums[j] += (v.numerator*weight)//v.denominator
+        central = central*(k-j)//(k+j+1)
+    missing = 4**k - mass
+    assert missing >= 0
+    omitted += ceil(abs(v)*missing)
+    if k > M:
+        # Ab j=M+1 ist das Verhältnis höchstens (k-M-1)/(k+M+2).
+        majorant = Q(2*central*(k+M+2), 2*M+3)
+        assert missing <= majorant
+        geometric += ceil(abs(v)*majorant)
+    else:
+        assert missing == 0
+    factor *= Q(13, 40*(k+2))
+
+# Explizite Koeffizienten von T_j(2u-1), u=10z/13.
+# Für j>0 ist [u^m] gleich
+# (-1)^(j-m) * 4^m * j/(j+m) * binom(j+m,2m).
+coeff = []
+for m in range(M+1):
+    t = nums[0] if m == 0 else 0
+    for j in range(max(1,m), M+1):
+        a, rem = divmod(4**m*j*comb(j+m, 2*m), j+m)
+        if rem:
+            raise ArithmeticError("Nichtganzzahliger Teilterm")
+        t += (-1)**(j-m)*a*nums[j]
+    coeff.append(str(Q(t,D)*Q(10,13)**m))
+
+rounding_units = (J+1)*(M+1)
+budget = cauchy + Q(geometric + rounding_units, D)
+direct = cauchy + Q(omitted + rounding_units, D)
+assert direct <= budget < Q("2.10527e-62")
+assert Q(13,5)*budget < Q("5.474e-62")
+digest = sha256(("\n".join(coeff + [str(budget)])+"\n").encode("ascii")).hexdigest()
+assert digest == "3131f709eb04e45235fc250da07f1f8ac16f860bf3fdfac81f8d66e529ac4c62"
+print("Koeffizienten:", len(coeff))
+print("SHA-256 der 161 Brüche und des Fehlerbudgets:", digest)
+print("Fehler, aufgerundet in Einheiten 1e-70:", ceil(direct*10**70), ceil(budget*10**70))
+
+# %%
+N = 448
+CELLS = 512
+SCALE = 10**27
+CHANNELS = [(2, 2), (3, 3), (4, 2), (5, 5), (7, 7), (8, 2), (9, 3), (11, 11)]
+
+
+def unit_log(x):
+    # 1 <= x <= 2, atanh-Reihe mit geometrischer Restmajorante
+    assert 1 <= x <= 2
+    z = (x-1)/(x+1)
+    power = z
+    partial = Q(0)
+    for k in range(38):
+        partial += power/(2*k+1)
+        power *= z*z
+    return 2*partial, 2*(partial + power/(77*(1-z*z)))
+
+
+log2 = unit_log(Q(2))
+
+
+def log_interval(x):
+    x = Q(x)
+    assert x >= 1
+    k = 0
+    while x > 2:
+        x /= 2
+        k += 1
+    lo, hi = unit_log(x)
+    return lo + k*log2[0], hi + k*log2[1]
+
+
+def sqrt_lower(x):
+    return Q(isqrt((x*SCALE*SCALE).__floor__()), SCALE)
+
+
+def harmonic(n):
+    return sum((Q(1, j) for j in range(1, n+1)), Q(0))
+
+
+def down(x):
+    return (x*SCALE).__floor__()
+
+
+def up(x):
+    return ceil(x*SCALE)
+
+
+cmin, cmax = (x/2 for x in log_interval(13))
+assert 1 < cmin < cmax < Q(513, 400)
+channels = []
+for q, p in CHANNELS:
+    lower, upper = log_interval(q)
+    weight = up(log_interval(p)[1]/sqrt_lower(Q(q)))
+    assert 0 < weight <= SCALE
+    channels.append((down(lower/cmax), up(upper/cmin), weight))
+
+# Positions in units of 1/(CELLS*SCALE). Reflect only after intersecting
+# each signed translated interval with [-1,1].
+stencils = []
+potential = []
+boundary = CELLS*SCALE
+for i in range(CELLS):
+    potential.append(down(log_interval(Q(CELLS**2, CELLS**2-i**2))[0]/2))
+    row = []
+    for lo, hi, weight in channels:
+        for left, right in ((lo, hi), (-hi, -lo)):
+            a = max(-boundary, i*SCALE + CELLS*left)
+            b = min(boundary, (i+1)*SCALE + CELLS*right)
+            if a > b:
+                continue
+            near = 0 if a <= 0 <= b else min(abs(a), abs(b))
+            far = max(abs(a), abs(b))
+            first = min(CELLS-1, near//SCALE)
+            last = min(CELLS-1, far//SCALE)
+            assert 0 <= first <= last < CELLS
+            row.append((first, last, weight))
+    stencils.append(row)
+
+
+def action(w, i):
+    return sum(k*max(w[j:l+1]) for j, l, k in stencils[i]) - potential[i]*w[i]
+
+
+w = [10**24]*CELLS
+for _ in range(220):
+    u = [8*SCALE*w[i] + action(w, i) for i in range(CELLS)]
+    largest = max(u)
+    w = [(x*10**24 + largest//2)//largest for x in u]
+w = [(x + 10**15//2)//10**15 for x in w]
+assert min(w) > 0
+bounds = [Q(action(w, i), SCALE*w[i]) for i in range(CELLS)]
+cap = max(bounds)
+print("Worst cell, zero-based:", bounds.index(cap))
+print("Upper bound for S-V, units of 1e-16:", ceil(cap*10**16))
+assert cap < Q("2.7102929245741214")
+
+# Standard bounds pi < 22/7 and Euler gamma < H_m - log(m).
+q0_lower = -log_interval(2*Q(22, 7)*cmax)[1] - harmonic(1024) + log_interval(1024)[0]
+assert -3 < q0_lower < 0
+x = Q(13, 10)
+assert 1 + x*x/2/(1-x*x/12) < 2
+assert 1 + x/2/(1-x/4) < 2
+loss = 2*cmax*cmax*Q(3, 8)*(sqrt_lower(Q(2, 3*N*(N+1))) + Q(1, SCALE))
+em = 8*Q(13, 20)**N/factorial(N)
+correction = 200*em + 100*em**2 + 4*Q("1e-80")
+assert correction < Q(1, 1000)
+high = harmonic(N) + q0_lower - cap - loss - Q(1, 1000)
+print("Lower bound after 0.001, units of 1e-15:", (high*10**15).__floor__())
+assert high > Q(13, 10)
+print("PASS_CONDITIONAL h = 13/10")
+
+
+# Integers (centre +/- error) / 2**bits. A change of scale is explicit.
+BIG, SHIFT, EDGE, FINAL = 3160, 1712, 1088, 432
+LIMIT, LAST = 447, 608
+TOTAL = LIMIT + LAST
+U = 1 << FINAL
+
+
+class Ball:
+    __slots__ = ("x", "e", "bits")
+
+    def __init__(self, x, e, bits=BIG):
+        assert e >= 0
+        self.x, self.e, self.bits = x, e, bits
+
+    def __neg__(self):
+        return Ball(-self.x, self.e, self.bits)
+
+    def __add__(self, b):
+        assert self.bits == b.bits
+        return Ball(self.x+b.x, self.e+b.e, self.bits)
+
+    def __sub__(self, b):
+        return self + (-b)
+
+    def __mul__(self, b):
+        if isinstance(b, int):
+            return Ball(self.x*b, self.e*abs(b), self.bits)
+        assert self.bits == b.bits
+        error = abs(self.x)*b.e + (abs(b.x)+b.e)*self.e
+        return Ball((self.x*b.x) >> self.bits, (error >> self.bits)+2, self.bits)
+
+    def __truediv__(self, k):
+        assert isinstance(k, int) and k > 0
+        return Ball(self.x//k, self.e//k+2, self.bits)
+
+    def inv(self):
+        assert self.x > self.e
+        square = 1 << (2*self.bits)
+        lo = square//(self.x+self.e)
+        return Ball(lo, square//(self.x-self.e)+1-lo, self.bits)
+
+    def small(self, bits):
+        shift = self.bits-bits
+        assert shift >= 0
+        return Ball(self.x >> shift, (self.e >> shift)+2, bits)
+
+    def centre(self, bits):
+        # Reduction of a ball with radius strictly below one new unit.
+        assert self.bits >= bits and self.e < 1 << (self.bits-bits)
+        return self.x >> (self.bits-bits)  # error < 2 units
+
+
+def number(a, bits=BIG):
+    if isinstance(a, int):
+        return Ball(a << bits, 0, bits)
+    return Ball((a.numerator << bits)//a.denominator, 1, bits)
+
+
+def sqrt_int(a, bits=BIG):
+    return Ball(isqrt(a << (2*bits)), 1, bits)
+
+
+one = number(1)
+
+
+def odd_series(z, alternating=False):
+    # atan or atanh. Once the next power is tiny, the absolute tail
+    # is at most twice that power since |z| <= 1/2.
+    assert 2*(abs(z.x)+z.e) <= 1 << BIG
+    step = -(z*z) if alternating else z*z
+    power, acc = z, number(0)
+    for k in range(BIG):
+        acc = acc + power/(2*k+1)
+        power = power*step
+        if abs(power.x)+power.e <= 16:
+            return acc + Ball(0, 32)
+    raise ArithmeticError("series did not converge")
+
+
+ln2 = odd_series(one/3)*2
+pi = odd_series(one/5, True)*16 - odd_series(one/239, True)*4
+
+
+def ln(a):
+    assert a.x > a.e
+    k = a.x.bit_length()-1-BIG
+    u = a/(1 << k) if k >= 0 else a*(1 << -k)
+    return ln2*k + odd_series((u-one)*(u+one).inv())*2
+
+
+def euler_constant():
+    # Euler-Maclaurin at m=1024 for H_m. The absolute remainder after
+    # B_128 is bounded by |B_128|/(128*m**128), using the Fourier bound
+    # sup |B_128({x})| <= |B_128| in the integral of the 128th derivative.
+    m = 1024
+    bern = [Q(1)]
+    for i in range(1, 129):
+        bern.append(-sum(comb(i+1,j)*bern[j] for j in range(i))/(i+1))
+    terms = [bern[i]/(i*m**i) for i in range(2, 129, 2)]
+    radius = ceil(abs(terms[-1])*U)
+    assert radius <= 1
+    return number(harmonic(m)-Q(1,2*m)+sum(terms), FINAL) - (ln2*10).small(FINAL) + Ball(0,radius,FINAL)
+
+
+c = ln(number(13))/2
+assert 1 << BIG < c.x-c.e and c.x+c.e < 2 << BIG
+q0 = -ln(pi*c*2).small(FINAL) - euler_constant()
+translations = [(ln(number(q))*c.inv(), ln(number(p))*sqrt_int(q).inv()) for q,p in CHANNELS]
+
+
+def seed_legendre(values):
+    # Column of integrals against x**r P_i. Uniform radii per degree.
+    # (2i+1)/(i+1) < 2, i/(i+1) < 1. One unit pays for floor.
+    row = [v.x for v in values]
+    error = max(v.e for v in values)
+    prev, old_error = [0]*len(row), 0
+    result = []
+    for i in range(len(row)):
+        result.append(Ball(row[0],error).centre(SHIFT))
+        a, b = 2*i+1, i+1
+        for r in range(len(row)-i-1):
+            prev[r] = (a*row[r+1]-i*prev[r])//b
+        prev, row = row, prev
+        old_error, error = error, 2*error+old_error+1
+    return result
+
+
+def square_seed():
+    values = [number(0)]*(2*LIMIT+1)
+    a, b = -ln2, -(pi*pi)/12
+    for j in range(0,len(values),2):
+        a = a + one/(j+1)
+        b = b + one/((j+1)**2)
+        values[j] = (a*a+b)/(j+1)
+    return seed_legendre(values)
+
+
+def mixed_seed(u):
+    v = -ln(one-u*u)/2
+    primitives = [(ln(one+u)-ln(one-u))/2, v]
+    power, odd, even = one, -ln2, number(0)
+    values = []
+    for j in range(2*LIMIT+1):
+        power = power*u
+        primitives[j%2] = primitives[j%2] - power/(j+1)
+        if j%2:
+            even = even + one/(j+1)
+            start = -even
+        else:
+            odd = odd + one/(j+1)
+            start = odd
+        values.append((power*v-primitives[j%2]+start)/(j+1))
+    return seed_legendre(values)
+
+
+def accumulate(matrix, row, shift, weight):
+    # Each seed and d has error <= 2 units. Multiplication by x on
+    # the test side is a convex average. |d|<2, |row centre|<=2.
+    # Propagate 3*error+4 plus two floors, then the Legendre step.
+    d = shift.centre(SHIFT)
+    wgt = weight.centre(FINAL)
+    assert abs(shift.x)+shift.e < 2 << BIG and abs(weight.x)+weight.e <= 1 << BIG
+    prev = [0]*len(row)
+    old_error, error = 0, 2
+    for j in range(LIMIT+1):
+        assert error < 1 << (SHIFT-FINAL)
+        assert max(map(abs,row[:len(row)-j])) <= 2 << SHIFT
+        for i in range(j%2,len(matrix),2):
+            # Stored value has error <= 2*1 + 2*2 + 1 = 7 final units.
+            matrix[i][j] += ((row[i] >> (SHIFT-FINAL))*wgt) >> FINAL
+        a, b = 2*j+1, j+1
+        for i in range(len(row)-j-1):
+            t = ((i+1)*row[i+1]+i*row[i-1])//(2*i+1)
+            if d:
+                t += (d*row[i]) >> SHIFT
+            prev[i] = (a*t-j*prev[i])//b
+        prev, row = row, prev
+        old_error, error = error, 6*error+old_error+16
+
+
+def empty(rows):
+    return [[0]*(LIMIT+1) for _ in range(rows)]
+
+
+def potential_matrices():
+    v, vv = empty(LAST+1), empty(LIMIT+1)
+    seed = [0]*(TOTAL+1)
+    seed[0] = (one-ln2).centre(SHIFT)
+    for i in range(2,TOTAL+1,2):
+        seed[i] = (1 << SHIFT)//(i*(i+1))
+    accumulate(v,seed,number(0),one)
+    accumulate(vv,square_seed(),number(0),one)
+    return v, vv
+
+
+def add_mixed(vs, indices):
+    for idx in indices:
+        d,wgt = translations[idx]
+        accumulate(vs,mixed_seed(one-d),d,wgt)
+        print("VS",idx+1,flush=True)
+
+
+def legendre(x, degree):
+    values = [one, x]
+    for i in range(1,degree):
+        values.append((x*values[i]*(2*i+1)-values[i-1]*i)/(i+1))
+    return values
+
+
+def edges():
+    gamma = [number(0)]*(TOTAL+2)
+    power = one
+    for k, value in enumerate(coeff):
+        term = c*2*number(Q(value))*power/(k+1)
+        for j in range(k+1):
+            gamma[j] = gamma[j]+term
+            term = term*(j-k)/(k+j+2)
+        power = power*c
+    cuts = [number(0),one]
+    s = [number(0)]*(TOTAL+2)
+    for d,wgt in translations:
+        x = one-d
+        assert abs(x.x)>x.e
+        cuts.append(x if x.x>0 else -x)
+        s = [v+wgt*p for v,p in zip(s,legendre(x,TOTAL+1))]
+    cuts.sort(key=lambda t:t.x)
+    jumps = []
+    for left,right in zip(cuts,cuts[1:]):
+        assert left.x+left.e < right.x-right.e
+        mid = (left+right)/2
+        for side,point in [(-1,left),(1,right)]:
+            profile = [number(0)]*(2*LIMIT+2)
+            for d,wgt in translations:
+                for delta in (d,-d):
+                    test = mid+delta
+                    if abs(test.x)-test.e > 1 << BIG:
+                        continue
+                    assert abs(test.x)+test.e < 1 << BIG
+                    values = legendre(point+delta,2*LIMIT+1)
+                    profile = [v+wgt*p for v,p in zip(profile,values)]
+            samples = [v.centre(EDGE) for v in profile]
+            assert max(map(abs,samples)) <= 16 << EDGE
+            jumps.append((side,samples))
+    assert len(jumps)==18
+    return [v.centre(EDGE) for v in s], [v.centre(EDGE) for v in gamma], jumps
+
+
+def from_boundary(total, boundary):
+    # An edge sum costs <=4 units. Each product of two jump values
+    # costs <=65 (centres <=16, errors <=2 ulps). Sum 18 products
+    # before rounding, so each R costs <=1200 units. Four R per step.
+    m = empty(LAST+1 if total==TOTAL else LIMIT+1)
+    prev = prev2 = [0]*(total+2)
+    old_error = error = 0
+    for j in range(LIMIT+1):
+        cur = [0]*(total+2)
+        old_error, error = error, 2*error+old_error+4801
+        assert error < 1 << (EDGE-FINAL)
+        for i in range(j,total-j+1,2):
+            b = boundary(i+1,j)
+            if i:
+                b -= boundary(i-1,j)
+            if j>=2:
+                b += boundary(i-1,j-2)-boundary(i+1,j-2)
+            if j:
+                b -= (2*j-1)*(prev[i+1]-prev[i-1])
+            cur[i] = b//(2*i+1) + prev2[i]
+            if i<len(m):
+                m[i][j] = cur[i] >> (EDGE-FINAL)
+            if i<=LIMIT:
+                m[j][i] = m[i][j]
+        prev2, prev = prev, cur
+    return m
+
+
+def boundary_matrices():
+    s, gamma, jumps = edges()
+    sm = from_boundary(TOTAL,lambda i,j:s[i]+s[j])
+    km = from_boundary(TOTAL,lambda i,j:gamma[i]+gamma[j])
+    # R is only needed for odd i+j. Compute each such address once.
+    r = empty(2*LIMIT+2)
+    for j in range(LIMIT+1):
+        for i in range(1-j%2,2*LIMIT+2-j,2):
+            r[i][j] = sum(side*row[i]*row[j] for side,row in jumps) >> EDGE
+    return sm, km, from_boundary(2*LIMIT,lambda i,j:r[i][j])
+
+
+def moments():
+    z = (c/2).small(FINAL)
+    z2 = z*z
+    lead = number(1,FINAL)
+    values = []
+    for i in range(LIMIT+1):
+        if i:
+            lead = lead*z/(2*i+1)
+        term = acc = number(1,FINAL)
+        for k in range(1,131):
+            term = term*z2/(2*k*(2*i+2*k+1))
+            acc = acc+term
+        # Positive tail <= last retained term, as z<1.
+        values.append(lead*(acc+Ball(0,abs(term.x)+term.e,FINAL)))
+    return values
+
+
+def raster(v):
+    return ((v.x-v.e)*10**100 >> FINAL, -((-(v.x+v.e)*10**100) >> FINAL))
+
+
+def integrate(p, v, vv, vs, sm, km, ss):
+    moment = moments()
+    harmonics = [number(0,FINAL)]
+    for i in range(1,LIMIT+1):
+        harmonics.append(harmonics[-1]+number(Q(1,i),FINAL))
+    degrees = range(p,LIMIT+1,2)
+    high = range(448+p,LAST+1,2)
+    full = range(p,LAST+1,2)
+    # Input errors in final units: v,vv <=7, vs <=56, sm,km,ss <=2.
+    # x=v-sm has error <=9. y=x-km has error <=11.
+    x = [[v[k][i]-sm[k][i] for k in full] for i in degrees]
+    y = [[v[k][i]-sm[k][i]-km[k][i] for k in high] for i in degrees]
+    assert all(max(map(abs,col)) <= 64*U for col in x+y)
+    # A product costs <= 2*64*11+121/U <= 1410 final units.
+    # Each of the two weighted sums costs <=1410*(LAST+1)^2.
+    gram_error = 2*1410*(LAST+1)**2+7+2+2*56+1
+    ratios = [moment[i]*moment[p].inv() for i in degrees]
+    scales = [sqrt_int(2*i+1,FINAL) for i in degrees]
+    a, g = [], []
+    for ii,i in enumerate(degrees):
+        wx = [(2*k+1)*u for k,u in zip(full,x[ii])]
+        wy = [(2*k+1)*u for k,u in zip(high,y[ii])]
+        a.append([])
+        g.append([])
+        for jj in range(ii+1):
+            j = degrees[jj]
+            low = Ball(v[i][j]-sm[i][j]-km[i][j],11,FINAL)
+            if i==j:
+                low = low+(harmonics[i]+q0)/(2*i+1)
+            a[ii].append(low)
+            diff = sum(b*t for b,t in zip(wy,y[jj]))-sum(b*t for b,t in zip(wx,x[jj]))
+            centre = vv[i][j]+ss[i][j]-vs[i][j]-vs[j][i]+(diff >> FINAL)
+            g[ii].append(Ball(centre,gram_error,FINAL))
+            if jj:
+                scale = scales[ii]*scales[jj]
+                ri, rj = ratios[ii], ratios[jj]
+                for tag,m in (("A",a),("G",g)):
+                    corrected = m[ii][jj]-ri*m[jj][0]-rj*m[ii][0]+ri*rj*m[0][0]
+                    yield p,tag,ii-1,jj-1,raster(scale*corrected)
+
+labels = {"A": "A", "G": "complete_model_raw_high_Gram"}
+parities = ["even", "odd"]
+n = 223
+
+archive = None
+if len(sys.argv) == 2:
+    payload = Path(sys.argv[1]).read_bytes()
+    archive_hash = sha256(payload).hexdigest()
+    assert archive_hash == "9c982ccee25bf73f413372605c0f66ffa1da2939e5241790a55318ab24a42d1e"
+    print("archive sha256", archive_hash)
+    archive = json.loads(gzip.decompress(payload))
+    assert archive["scale_digits"] == 100 and archive["cutoff"] == 447
+    assert archive["endpoint"] == "log(13)/2"
+    assert archive["Gamma_polynomial_coefficients"] == coeff
+    assert archive["Gamma_kernel_error_exact"] == str(budget)
+
+matrices = {}
+for p, name in enumerate(parities):
+    for tag, key in labels.items():
+        matrices[p, tag] = [[None]*n for _ in range(n)]
+        if archive is not None:
+            matrix = archive["parities"][name][key]
+            assert len(matrix) == n and all(len(row) == n for row in matrix)
+            assert all(matrix[i][j] == matrix[j][i] for i in range(n) for j in range(i))
+
+def collect(p):
+    for parity,tag,i,j,pair in integrate(p, v, vv, vs, sm, km, ss):
+        lo, hi = pair
+        assert 0 <= j <= i < n and 0 <= hi-lo <= 1 and parity == p and tag in labels
+        matrix = matrices[p,tag]
+        assert matrix[i][j] is None
+        matrix[i][j] = matrix[j][i] = pair
+        digest.update(f"{tag} {p} {i} {j} {lo} {hi}\n".encode("ascii"))
+    print(parities[p], "integrated",flush=True)
+
+
+# %%
+v, vv = potential_matrices()
+vs = empty(LIMIT+1)
+# %%
+add_mixed(vs,range(0,2))
+# %%
+add_mixed(vs,range(2,4))
+# %%
+add_mixed(vs,range(4,6))
+# %%
+add_mixed(vs,range(6,8))
+# %%
+sm, km, ss = boundary_matrices()
+print("Boundary recurrences complete",flush=True)
+# %%
+digest = sha256()
+collect(0)
+# %%
+collect(1)
+# %%
+count = 0
+for (p, tag), matrix in matrices.items():
+    for i in range(n):
+        for j in range(i+1):
+            pair = matrix[i][j]
+            assert pair is not None
+            count += 1
+            if archive is not None:
+                stored = archive["parities"][parities[p]][labels[tag]][i][j]
+                assert pair == tuple(map(int, stored)), (p, tag, i, j, pair, stored)
+    print(parities[p], tag, n*(n+1)//2, "intervals", "equal to archive" if archive is not None else "reconstructed")
+print("computed triangles sha256 (LF)", digest.hexdigest())
+assert digest.hexdigest() == "8e28cdebef9ca1c94decf6cff95366991b60383c0323c965e5a9510e0cb84b71"
+assert count == 99904
+print("Equal interval pairs" if archive is not None else "Reconstructed interval pairs", count)
+
+# Exact test candidates from ERGEBNIS.json
+candidates = {
+    "even": "999999999999999999999999999999789714232439983582110532910206683855207728696387402475231179214284037241025467241106021951678628877529481157561318050039096544523250172347956832012092635196963473629923559167707863720403684078121551377941094248500552783280029/1916258562511989152008032707916307267069492182733290142879725473128237344845207590062548484014641644821775748454946465208854226125184037999677309508496455142813287582714454217488821301963496657476189820544249435548141067930000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "odd": "199999999999999999999999999999999975362540778024981384393717656150270330109107755706964240350562917416212076468762251511638754765060605817136275904180900266973353541726747367836822496458746443534490142552066218846833420116367332393727229903927989687372241/207727667879303075881610631505035779518545023427854297899405504860805555888857262153775529138598340205165742830940241505542968834079118597109382515168575463416129646413722979495576661573068900460127234856984052226855008000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+}
+
+a0 = Q(13, 20)
+assert sum((4*a0)**i / factorial(i) for i in range(10)) > 13
+# Die Quotienten ab dem Term a0^2/3! sind höchstens a0^2/20.
+tail = a0**2 / 6 / (1 - a0**2 / 20)
+assert tail < Q(8, 100) and a0**2 * (1+tail) / 2 < Q(23, 100)
+assert Q(23, 100)**2 * Q(4, 45) < Q(1, 200)
+assert Q(8, 100)**2 * Q(3, 7) < Q(1, 200)
+
+n = 223
+D = 10**100
+h = Q(13, 10)
+tau = Q(1, 10**12)
+eK = Q(13, 5) * budget
+em = 8 * a0**448 / factorial(448)
+E = (1 + 1/tau) * (2*eK + 200*em)**2
+eL = 4*eK + 4*Q("1e-80")
+
+
+def check_matrix(matrix):
+    assert len(matrix) == n and all(len(row) == n for row in matrix)
+    for i, row in enumerate(matrix):
+        for j, pair in enumerate(row):
+            assert pair == matrix[j][i]
+            assert 0 <= int(pair[1]) - int(pair[0]) <= 1
+
+
+def verify(A, G, s, denominator):
+    assert denominator > 0
+    c = (1 + tau) / denominator
+    assert 0 < c < 1
+    penalty = ceil(D * (eL + s + E / denominator)) + 3*n
+    lower = []
+    for i in range(n):
+        row = []
+        for j in range(i+1):
+            row.append(int(A[i][j][0]) - ceil(c * int(G[i][j][1])))
+        row[i] -= penalty
+        lower.append(row)
+    pivots = []
+    for k in range(n):
+        pivot = lower[k][k]
+        assert pivot > 0, (k+1, pivot)
+        pivots.append(pivot)
+        for i in range(k+1, n):
+            row = lower[i]
+            x = row[k]
+            for j in range(k+1, i+1):
+                row[j] -= (x * lower[j][k]) // pivot
+            row[i] -= n-k-1
+    return len(pivots), min(pivots)
+
+
+def acceptance(parity, floor, inverse):
+    s = Q(candidates[parity])
+    assert 0 < s < h
+    p = parities.index(parity)
+    A = matrices[p, "A"]
+    G = matrices[p, "G"]
+    check_matrix(A)
+    check_matrix(G)
+    diagonal_sum = sum(int(G[i][i][1]) for i in range(n))
+    trace = (1 + tau) * Q(diagonal_sum, D) + n*E
+    assert isinstance(trace, Q)
+    assert trace < 13**2
+    print(parity, "trace upper in units of 1e-10", ceil(trace*10**10))
+    print("original count and minimum pivot in units of 1e-100", verify(A, G, s, h))
+    print("shifted count and minimum pivot in units of 1e-100", verify(A, G, s, h-s))
+    g = 200*s/201
+    conservative_s, product = {
+        "even": (Q("5.21850e-52"), Q(500040639, 500000000)),
+        "odd": (Q("9.62799e-49"), Q(31255011, 31250000)),
+    }[parity]
+    conservative_g = Q(200, 201) * conservative_s
+    assert g > conservative_g > floor
+    assert inverse*floor == product > 1
+    assert g / (s/484) == Q(96800, 201)
+    print("conservative lower (exact)", conservative_g)
+    print("inverse product", product, "improvement at matching s", g / (s/484))
+    print(parity, "conditional floor >", floor, "inverse upper", inverse)
+
+# %%
+acceptance("even", Q("5.19253e-52"), Q("1.926e51"))
+# %%
+acceptance("odd", Q("9.58008e-49"), Q("1.044e48"))
+print("PASS_CONDITIONAL: 4 x 223 positive pivots on recomputed matrices.")
